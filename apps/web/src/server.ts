@@ -79,7 +79,11 @@ export function createWebRequestHandler(options: WebServerOptions = {}) {
     });
 
   return (request: IncomingMessage, response: ServerResponse) => {
-    void handleRequest(request, response, config, fetchImpl, eventRecorder, aiAgentClient);
+    handleRequest(request, response, config, fetchImpl, eventRecorder, aiAgentClient).catch(
+      (error: unknown) => {
+        respondUnhandledError(response, error);
+      }
+    );
   };
 }
 
@@ -131,10 +135,18 @@ async function handleRequest(
       return;
     }
 
-    const url = new URL(request.url, "http://127.0.0.1");
+    const url = parseRequestUrl(request);
+    if (!url) {
+      respondJson(response, 400, {
+        ok: false,
+        error: { code: "BAD_REQUEST", message: "Request URL is malformed." }
+      });
+      return;
+    }
 
     if (request.method === "GET" && url.pathname === "/health") {
       const onboardingContract = await loadSharedOnboardingContract(config, requestId, fetchImpl);
+      response.setHeader("cache-control", "no-store");
       respondJson(response, 200, {
         ok: true,
         data: {
@@ -556,10 +568,38 @@ async function handleRequest(
   }
 }
 
+function parseRequestUrl(request: IncomingMessage): URL | null {
+  try {
+    return new URL(request.url ?? "/", "http://127.0.0.1");
+  } catch {
+    return null;
+  }
+}
+
+function respondUnhandledError(response: ServerResponse, error: unknown): void {
+  console.error("[iai-web] unhandled request error", error);
+
+  try {
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
+
+    respondJson(response, 500, {
+      ok: false,
+      error: { code: "WEB_SERVER_ERROR", message: "Unexpected server error." }
+    });
+  } catch {
+    // The socket is already gone, so there is nothing left to send.
+  }
+}
+
 function respondHtml(response: ServerResponse, statusCode: number, body: string) {
   response.statusCode = statusCode;
   response.setHeader("cache-control", "no-store");
+  response.setHeader("referrer-policy", "strict-origin-when-cross-origin");
   response.setHeader("x-content-type-options", "nosniff");
+  response.setHeader("x-frame-options", "DENY");
   response.setHeader("content-type", "text/html; charset=utf-8");
   response.end(body);
 }
@@ -567,6 +607,7 @@ function respondHtml(response: ServerResponse, statusCode: number, body: string)
 function respondJson(response: ServerResponse, statusCode: number, payload: Record<string, unknown>) {
   response.statusCode = statusCode;
   response.setHeader("cache-control", "no-store");
+  response.setHeader("referrer-policy", "strict-origin-when-cross-origin");
   response.setHeader("x-content-type-options", "nosniff");
   response.setHeader("content-type", "application/json; charset=utf-8");
   response.end(JSON.stringify(payload));
