@@ -1522,6 +1522,26 @@ export function createSmtpInternalBackend(
         const messageRoute = matchMessageReadRoute(url.pathname);
 
         if (workspaceId && messageRoute && store.hasPersistedMessage(messageRoute.messageId, workspaceId)) {
+          // The workspace comes from the client, so reads need the same API key
+          // as POST /v1/send; otherwise knowing a message id is enough to read it.
+          try {
+            assertApiAuthorization(request, expectedApiKey);
+          } catch (error) {
+            if (error instanceof SmtpBackendError) {
+              writeErrorEnvelope(
+                response,
+                requestId,
+                error.statusCode,
+                error.errorCode,
+                error.message,
+                error.details
+              );
+              return true;
+            }
+
+            throw error;
+          }
+
           if (messageRoute.resource === "detail") {
             const detail = store.getPersistedMessageDetail(messageRoute.messageId, workspaceId);
             if (detail) {
