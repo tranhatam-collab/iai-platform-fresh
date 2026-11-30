@@ -25,7 +25,7 @@ It must not:
 
 ## Environment
 
-- `HOME_PORT`
+- `HOME_PORT` (default `4320`; noos-web defaults to `4410`)
 - `HOME_HOST`
 - `HOME_ROOT_URL`
 - `HOME_APP_URL`

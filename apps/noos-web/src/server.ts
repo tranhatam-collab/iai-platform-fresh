@@ -3,7 +3,7 @@ import { getCommerceSourceMode } from "./data.js";
 import { renderCheckoutFromForm, renderRoute } from "./render.js";
 import { defaultLocale, type Locale } from "./i18n.js";
 
-const port = Number(process.env.NOOS_WEB_PORT ?? 4320);
+const port = Number(process.env.NOOS_WEB_PORT ?? 4410);
 
 async function readFormBody(req: AsyncIterable<Buffer | string>): Promise<URLSearchParams> {
   let body = "";

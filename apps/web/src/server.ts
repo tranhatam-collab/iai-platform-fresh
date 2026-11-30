@@ -558,12 +558,16 @@ async function handleRequest(
 
 function respondHtml(response: ServerResponse, statusCode: number, body: string) {
   response.statusCode = statusCode;
+  response.setHeader("cache-control", "no-store");
+  response.setHeader("x-content-type-options", "nosniff");
   response.setHeader("content-type", "text/html; charset=utf-8");
   response.end(body);
 }
 
 function respondJson(response: ServerResponse, statusCode: number, payload: Record<string, unknown>) {
   response.statusCode = statusCode;
+  response.setHeader("cache-control", "no-store");
+  response.setHeader("x-content-type-options", "nosniff");
   response.setHeader("content-type", "application/json; charset=utf-8");
   response.end(JSON.stringify(payload));
 }

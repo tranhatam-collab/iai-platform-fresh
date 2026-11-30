@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const workspaceRoot = path.resolve(__dirname, "..");
 const mockPort = process.env.NOOS_COMMERCE_MOCK_PORT ?? "4311";
-const webPort = process.env.NOOS_WEB_PORT ?? "4320";
+const webPort = process.env.NOOS_WEB_PORT ?? "4410";
 const apiBase = `http://127.0.0.1:${mockPort}`;
 const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 
