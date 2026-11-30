@@ -27,9 +27,23 @@ Soft-land the mail-api persisted message-read API-key gate from `ad696a4` so
 - web `POST /v1/site/generate` rejects non-object JSON (`null`/array/scalar → 400)
 - Integration suites: `server-hardening-*.test.mjs` + `test:hardening` script
 
-## Strict result
+## Strict result (honesty)
 
-Pending re-run on this branch (recorded below after `pnpm test:e2e:strict`).
+```text
+pnpm test:e2e:strict
+# tests 299 / suites 45
+# pass 290
+# fail 0
+# skipped 1
+# todo 8
+exit 0
+```
+
+**Hard fail:** none. Prior keyless `GET /v1/messages/:id` (expected 401, got 200) is green.
+
+**TODO failures (8, not counted in `# fail`):** known-gap suite markers (flow 404 page, mail list/suppression read models, web 413 body limit, Apple state cookie, malformed JSON pay path, sitemap crawl gaps, home internal links).
+
+**Verdict:** machine-strict hard-fail cleared; still **not** a founder GO / synchronized-live call. Soft lane: 1 hard fail → **0 hard fail + 8 TODO**.
 
 ## Explicitly skipped
 
@@ -40,6 +54,6 @@ Pending re-run on this branch (recorded below after `pnpm test:e2e:strict`).
 
 ## Next (machine-safe)
 
-1. Confirm `pnpm test:e2e:strict` hard-fail count is 0 (mail keyless read green).
-2. Convert or close the 8 `# TODO` e2e known-gaps with targeted surface/mail fixes (or keep TODO until product owns them).
-3. Only then consider founder GO / synchronized-live checklist (human); still no self-GO from máy.
+1. Convert or close the 8 `# TODO` e2e known-gaps with targeted surface/mail fixes (or keep TODO until product owns them).
+2. Optionally soft-land remainder of `ad696a4` (constant-time compare, SMTP internal token posture) if product wants parity with b19.
+3. Human founder GO / synchronized-live checklist only after TODO triage — still no self-GO from máy.
