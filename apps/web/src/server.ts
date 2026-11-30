@@ -464,12 +464,29 @@ async function handleRequest(
 
     // ─── AI Site Generation API (v1 contract) ───
     if (request.method === "POST" && url.pathname === "/v1/site/generate") {
+      if (!config.aiBuilderEnabled) {
+        respondJson(response, 404, {
+          ok: false,
+          error: { code: "NOT_FOUND", message: "Route not found." }
+        });
+        return;
+      }
+
       const body = await readJsonBody(request);
 
-      const businessName = normalizeString(String(body.businessName ?? ""));
-      const goal = normalizeString(String(body.goal ?? ""));
-      const intent = parseIntent(String(body.intent ?? "")) ?? "information";
-      const role = parseRole(String(body.role ?? "")) ?? "starter";
+      if (!body) {
+        respondJson(response, 400, {
+          ok: false,
+          error: { code: "INVALID_REQUEST", message: "Request body must be a JSON object." }
+        });
+        return;
+      }
+
+      const businessName =
+        typeof body.businessName === "string" ? normalizeString(body.businessName) : undefined;
+      const goal = typeof body.goal === "string" ? normalizeString(body.goal) : undefined;
+      const intent = parseIntent(typeof body.intent === "string" ? body.intent : null) ?? "information";
+      const role = parseRole(typeof body.role === "string" ? body.role : null) ?? "starter";
 
       if (!businessName || !goal) {
         respondJson(response, 400, {
@@ -621,15 +638,21 @@ async function readFormBody(request: AsyncIterable<Buffer | string>): Promise<UR
   return new URLSearchParams(body);
 }
 
-async function readJsonBody(request: AsyncIterable<Buffer | string>): Promise<Record<string, unknown>> {
+// Returns null unless the body is a JSON object (not null, an array, or a scalar).
+async function readJsonBody(
+  request: AsyncIterable<Buffer | string>
+): Promise<Record<string, unknown> | null> {
   let body = "";
   for await (const chunk of request) {
     body += chunk.toString();
   }
   try {
-    return JSON.parse(body) as Record<string, unknown>;
+    const parsed = JSON.parse(body) as unknown;
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
