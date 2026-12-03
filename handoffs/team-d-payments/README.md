@@ -2,6 +2,8 @@
 
 Ngày bàn giao: **2026-12-03 (ICT)**. Trạng thái: **`HANDOFF_FOR_DEV`**.
 
+[Audit dev từ xa ngày 2026-12-03](REMOTE_DEV_AUDIT_2026-12-03.md) ghi trạng thái merge hiện tại, các conflict cần xử lý và phần source đã đối chiếu.
+
 **Kế hoạch giữ `PRODUCTION_PAYMENT=HOLD` và `REAL_MONEY_E2E=NOT_CHECKED`.** Đội nhận có thể bắt đầu tiếp nhận source, sửa lỗi và chuẩn bị staging cô lập. Team 1 giữ quyền quyết định gate. Founder duyệt phát hành và pilot tiền thật theo đúng pháp nhân, rail và candidate.
 
 ## Bắt đầu ở đây
