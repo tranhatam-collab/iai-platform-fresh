@@ -1,0 +1,485 @@
+{
+  "checked_at": "2026-12-15T07:54:55.312364+07:00",
+  "scope": "Tranhatam.net • commit, push and three draft PRs to dev only",
+  "target": "dev",
+  "domain": "tranhatam.net",
+  "repo": "tranhatam-collab/Tranhatam.net",
+  "commits": [
+    {
+      "branch": "codex/t1-f05-reconcile-refund-20261214",
+      "sha": "dbed3220771f0d7d77e0593faeb7816b2d279ba4",
+      "base": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "files": [
+        "apps/api/src/providers/pay-iai-one.ts",
+        "apps/api/src/teams/t1/lifecycle.ts",
+        "apps/api/src/teams/t1/orders.ts",
+        "apps/api/src/teams/t1/reconcile.ts",
+        "plan/ops/reports/2026-12-14/PAY-T1-REVIEW.md",
+        "tests/t1-doi-soat.test.ts",
+        "tests/t1-pay-iai-one.test.ts",
+        "tests/t1-pay-refund.test.ts"
+      ],
+      "gitleaks_diff_exit": 0,
+      "tree": "bfdf4a73c4676ff8692f92e3967c43b7f65296c2",
+      "repo_root": "/Users/tranhatam/.codex/worktrees/thtnet-review-t1-20261214/Tranhatam.net",
+      "working_tree": "clean",
+      "remote": "git@github.com:tranhatam-collab/Tranhatam.net.git",
+      "report": "plan/ops/reports/2026-12-14/PAY-T1-REVIEW.md",
+      "diff_check_exit": 0
+    },
+    {
+      "branch": "codex/t2-kit-refund-access-20261214",
+      "sha": "4e1aa078d688aa295d43e06ee04115305e6bc644",
+      "base": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "files": [
+        "apps/api/src/teams/t2/kits.ts",
+        "plan/ops/reports/2026-12-14/PAY-T2-REVIEW.md",
+        "tests/t2-pay-refund.test.ts"
+      ],
+      "gitleaks_diff_exit": 0,
+      "tree": "703a1e849abab479c472b0e36bf01e01cf9ac006",
+      "repo_root": "/Users/tranhatam/.codex/worktrees/thtnet-review-t2-20261214/Tranhatam.net",
+      "working_tree": "clean",
+      "remote": "git@github.com:tranhatam-collab/Tranhatam.net.git",
+      "report": "plan/ops/reports/2026-12-14/PAY-T2-REVIEW.md",
+      "diff_check_exit": 0
+    },
+    {
+      "branch": "codex/t1-p11-standalone-20261214",
+      "sha": "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9",
+      "base": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "files": [
+        "apps/api/src/teams/t1/orders.ts",
+        "packages/shared/src/catalog.ts",
+        "packages/shared/src/contracts.ts",
+        "plan/ops/reports/2026-12-14/PAY-P11-REVIEW.md",
+        "tests/t1-checkout-kit.test.ts"
+      ],
+      "gitleaks_diff_exit": 0,
+      "tree": "ef7c68dcf847f03479570bd989096f39d05c1afe",
+      "repo_root": "/Users/tranhatam/.codex/worktrees/thtnet-review-p11-20261214/Tranhatam.net",
+      "working_tree": "clean",
+      "remote": "git@github.com:tranhatam-collab/Tranhatam.net.git",
+      "report": "plan/ops/reports/2026-12-14/PAY-P11-REVIEW.md",
+      "diff_check_exit": 0
+    }
+  ],
+  "github": {
+    "checked_at": "2026-12-15T07:51:26.539398+07:00",
+    "remote": [
+      {
+        "ref": "refs/heads/claude/sync-website-repo-OPLV5",
+        "oid": "cb52bce2081c3a918f7ac5a132cd18a41b66dd89"
+      },
+      {
+        "ref": "refs/heads/codex/t1-f05-reconcile-refund-20261214",
+        "oid": "dbed3220771f0d7d77e0593faeb7816b2d279ba4"
+      },
+      {
+        "ref": "refs/heads/codex/t1-p11-standalone-20261214",
+        "oid": "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9"
+      },
+      {
+        "ref": "refs/heads/codex/t2-kit-refund-access-20261214",
+        "oid": "4e1aa078d688aa295d43e06ee04115305e6bc644"
+      },
+      {
+        "ref": "refs/heads/dev",
+        "oid": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b"
+      }
+    ],
+    "pull_requests": [
+      {
+        "additions": 341,
+        "baseRefName": "dev",
+        "baseRefOid": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+        "changedFiles": 8,
+        "commits": [
+          "dbed3220771f0d7d77e0593faeb7816b2d279ba4"
+        ],
+        "createdAt": "2026-12-15T00:50:20Z",
+        "deletions": 102,
+        "files": [
+          "apps/api/src/providers/pay-iai-one.ts",
+          "apps/api/src/teams/t1/lifecycle.ts",
+          "apps/api/src/teams/t1/orders.ts",
+          "apps/api/src/teams/t1/reconcile.ts",
+          "plan/ops/reports/2026-12-14/PAY-T1-REVIEW.md",
+          "tests/t1-doi-soat.test.ts",
+          "tests/t1-pay-iai-one.test.ts",
+          "tests/t1-pay-refund.test.ts"
+        ],
+        "headRefName": "codex/t1-f05-reconcile-refund-20261214",
+        "headRefOid": "dbed3220771f0d7d77e0593faeb7816b2d279ba4",
+        "isDraft": true,
+        "labels": [],
+        "mergeStateStatus": "CLEAN",
+        "mergeable": "MERGEABLE",
+        "number": 137,
+        "reviewDecision": "",
+        "state": "OPEN",
+        "statusCheckRollup": [
+          {
+            "name": "Workers Builds: tranhatam-net",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-15T00:49:25Z",
+            "completedAt": "2026-12-15T00:49:25Z"
+          }
+        ],
+        "title": "[T1-09] Đối soát đúng mã đơn, xác minh số tiền và ghi hoàn trong một giao dịch",
+        "url": "https://github.com/tranhatam-collab/Tranhatam.net/pull/137",
+        "workers": [
+          {
+            "app": "cloudflare-workers-and-pages",
+            "completed_at": "2026-12-15T00:49:25Z",
+            "conclusion": "success",
+            "head_sha": "dbed3220771f0d7d77e0593faeb7816b2d279ba4",
+            "html_url": "https://github.com/tranhatam-collab/Tranhatam.net/runs/152161356521",
+            "id": 152161356521,
+            "name": "Workers Builds: tranhatam-net",
+            "started_at": "2026-12-15T00:49:25Z",
+            "status": "completed"
+          }
+        ],
+        "id": "T1"
+      },
+      {
+        "additions": 76,
+        "baseRefName": "dev",
+        "baseRefOid": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+        "changedFiles": 3,
+        "commits": [
+          "4e1aa078d688aa295d43e06ee04115305e6bc644"
+        ],
+        "createdAt": "2026-12-15T00:50:24Z",
+        "deletions": 3,
+        "files": [
+          "apps/api/src/teams/t2/kits.ts",
+          "plan/ops/reports/2026-12-14/PAY-T2-REVIEW.md",
+          "tests/t2-pay-refund.test.ts"
+        ],
+        "headRefName": "codex/t2-kit-refund-access-20261214",
+        "headRefOid": "4e1aa078d688aa295d43e06ee04115305e6bc644",
+        "isDraft": true,
+        "labels": [],
+        "mergeStateStatus": "CLEAN",
+        "mergeable": "MERGEABLE",
+        "number": 138,
+        "reviewDecision": "",
+        "state": "OPEN",
+        "statusCheckRollup": [
+          {
+            "name": "Workers Builds: tranhatam-net",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-15T00:49:31Z",
+            "completedAt": "2026-12-15T00:49:31Z"
+          }
+        ],
+        "title": "[T2-16] Khóa quyền tải và ngừng gửi lại kit đã hoàn tiền",
+        "url": "https://github.com/tranhatam-collab/Tranhatam.net/pull/138",
+        "workers": [
+          {
+            "app": "cloudflare-workers-and-pages",
+            "completed_at": "2026-12-15T00:49:31Z",
+            "conclusion": "success",
+            "head_sha": "4e1aa078d688aa295d43e06ee04115305e6bc644",
+            "html_url": "https://github.com/tranhatam-collab/Tranhatam.net/runs/152161415409",
+            "id": 152161415409,
+            "name": "Workers Builds: tranhatam-net",
+            "started_at": "2026-12-15T00:49:31Z",
+            "status": "completed"
+          }
+        ],
+        "id": "T2"
+      },
+      {
+        "additions": 46,
+        "baseRefName": "dev",
+        "baseRefOid": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+        "changedFiles": 5,
+        "commits": [
+          "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9"
+        ],
+        "createdAt": "2026-12-15T00:50:27Z",
+        "deletions": 5,
+        "files": [
+          "apps/api/src/teams/t1/orders.ts",
+          "packages/shared/src/catalog.ts",
+          "packages/shared/src/contracts.ts",
+          "plan/ops/reports/2026-12-14/PAY-P11-REVIEW.md",
+          "tests/t1-checkout-kit.test.ts"
+        ],
+        "headRefName": "codex/t1-p11-standalone-20261214",
+        "headRefOid": "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9",
+        "isDraft": true,
+        "labels": [
+          "contract"
+        ],
+        "mergeStateStatus": "CLEAN",
+        "mergeable": "MERGEABLE",
+        "number": 139,
+        "reviewDecision": "",
+        "state": "OPEN",
+        "statusCheckRollup": [
+          {
+            "name": "Workers Builds: tranhatam-net",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "startedAt": "2026-12-15T00:49:14Z",
+            "completedAt": "2026-12-15T00:49:14Z"
+          }
+        ],
+        "title": "[T1-14] Chấp nhận P11 mua riêng theo giá trong catalog",
+        "url": "https://github.com/tranhatam-collab/Tranhatam.net/pull/139",
+        "workers": [
+          {
+            "app": "cloudflare-workers-and-pages",
+            "completed_at": "2026-12-15T00:49:14Z",
+            "conclusion": "success",
+            "head_sha": "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9",
+            "html_url": "https://github.com/tranhatam-collab/Tranhatam.net/runs/152161265658",
+            "id": 152161265658,
+            "name": "Workers Builds: tranhatam-net",
+            "started_at": "2026-12-15T00:49:14Z",
+            "status": "completed"
+          }
+        ],
+        "id": "P11"
+      }
+    ]
+  },
+  "cloudflare": [
+    {
+      "id": "b0432737-2409-44b0-b0a1-1a936f5e5fca",
+      "build_outcome": "success",
+      "status": "stopped",
+      "created_on": "2026-12-15T00:48:07.471Z",
+      "running_on": "2026-12-15T00:48:17.143Z",
+      "stopped_on": "2026-12-15T00:49:23.960Z",
+      "branch": "codex/t1-f05-reconcile-refund-20261214",
+      "commit": "dbed3220771f0d7d77e0593faeb7816b2d279ba4",
+      "repo": "Tranhatam.net",
+      "build_check": true,
+      "deploy_step": "no-op"
+    },
+    {
+      "id": "d4c224f6-4d7e-4b4b-8eb3-9e9063e61232",
+      "build_outcome": "success",
+      "status": "stopped",
+      "created_on": "2026-12-15T00:48:08.412Z",
+      "running_on": "2026-12-15T00:48:18.978Z",
+      "stopped_on": "2026-12-15T00:49:30.765Z",
+      "branch": "codex/t2-kit-refund-access-20261214",
+      "commit": "4e1aa078d688aa295d43e06ee04115305e6bc644",
+      "repo": "Tranhatam.net",
+      "build_check": true,
+      "deploy_step": "no-op"
+    },
+    {
+      "id": "9169c2ab-e722-4568-aeb1-58bb3e1542db",
+      "build_outcome": "success",
+      "status": "stopped",
+      "created_on": "2026-12-15T00:48:07.477Z",
+      "running_on": "2026-12-15T00:48:18.499Z",
+      "stopped_on": "2026-12-15T00:49:13.569Z",
+      "branch": "codex/t1-p11-standalone-20261214",
+      "commit": "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9",
+      "repo": "Tranhatam.net",
+      "build_check": true,
+      "deploy_step": "no-op"
+    }
+  ],
+  "readback": "GET /accounts/{account_id}/builds/builds/{build_uuid}, selected fields. build_check = build command contains pnpm check. no-op = echo or equivalent. No environment values recorded.",
+  "integration_tree": {
+    "tree": "e2af3b5c883d31c29409d93dce355a89802b3fd3",
+    "reverse": "e2af3b5c883d31c29409d93dce355a89802b3fd3",
+    "files": [
+      "apps/api/src/providers/pay-iai-one.ts",
+      "apps/api/src/teams/t1/lifecycle.ts",
+      "apps/api/src/teams/t1/orders.ts",
+      "apps/api/src/teams/t1/reconcile.ts",
+      "apps/api/src/teams/t2/kits.ts",
+      "packages/shared/src/catalog.ts",
+      "packages/shared/src/contracts.ts",
+      "plan/ops/reports/2026-12-14/PAY-P11-REVIEW.md",
+      "plan/ops/reports/2026-12-14/PAY-T1-REVIEW.md",
+      "plan/ops/reports/2026-12-14/PAY-T2-REVIEW.md",
+      "tests/t1-checkout-kit.test.ts",
+      "tests/t1-doi-soat.test.ts",
+      "tests/t1-pay-iai-one.test.ts",
+      "tests/t1-pay-refund.test.ts",
+      "tests/t2-pay-refund.test.ts"
+    ],
+    "base": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+    "heads": [
+      "dbed3220771f0d7d77e0593faeb7816b2d279ba4",
+      "4e1aa078d688aa295d43e06ee04115305e6bc644",
+      "cbd4c727a635f484bf2dd8e10fccaacaf2c817c9"
+    ]
+  },
+  "method": "git merge-tree --write-tree with explicit base. Order T1,T2,P11 and P11,T1,T2. This is a local git tree, not a merged commit. git archive on each head and combined tree. Node 24.22.1, pnpm check, local dry-run.",
+  "review_reference": "PAY_CANDIDATE_2026-12-14.json",
+  "candidate_sha256": "61eefcae2e0d12023ea08696e664c039bc036c0cebc4308a68fbaf50b987dc3f",
+  "manifest_sha256": "5f4643755c984a8825a3dfd25e8b7367c8c81dd994525d1988a4994747a1690c",
+  "source_files": {
+    "apps/api/src/providers/pay-iai-one.ts": "6d270c64234563c1f7e0efa0a1b6b2d77262bfc472f116682623530844882ec9",
+    "apps/api/src/teams/t1/reconcile.ts": "e7630f9b62e79748cf473fa291055f10e4c8dcea9b08144b74305db01e328ef3",
+    "tests/t1-doi-soat.test.ts": "95b60a27d175c79384287793567b51732bda68677e1190b7e7fe8c0e4d3363ed",
+    "tests/t1-pay-iai-one.test.ts": "3573e7aab97dcfebb2003dac1fab18ec6e8aac7ffca83be6d46a6066039853e7",
+    "apps/api/src/teams/t1/lifecycle.ts": "389b6b0f36cea8b8c3c10f26cfc15cb4ee5fe9e257dafa0a0599fdb5f2f20979",
+    "apps/api/src/teams/t1/orders.ts": "c46dd0909bd780af106abad04881f30161f92c9300c081ad9692a92b2a837f17",
+    "tests/t1-pay-refund.test.ts": "120f9b2b61e9c050068b6dd9dc535aae0c51ae55cf90ec38de13f1dd43d026b9",
+    "apps/api/src/teams/t2/kits.ts": "afed555e53183cd3af2bb7ada14b384d2f11485fe4e41d35130e47bbfb3991cb",
+    "tests/t2-pay-refund.test.ts": "40fefba6736bcae46abef4e5ae61cec54311490c1a596650f29da61699487382",
+    "packages/shared/src/catalog.ts": "b9cd76a71e77c35cde0bb7509ae7626164600b44464fd63c06492161eac181ef",
+    "packages/shared/src/contracts.ts": "73d1bbde9e749e1f69630e7858123f261ed888cde9f6061275b95139ab015837",
+    "tests/t1-checkout-kit.test.ts": "1e206d59c3d57d2dbbbe0c73829947a6f8a89d36cb06f0fabd8c4e2e7f236ba2"
+  },
+  "test_results": {
+    "T1": {
+      "name": "post15-T1",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "281c8b71d1a1313df39c82ee660e2699a573d6b83546fd5fc1fb70b549fdb683",
+      "time": "2026-12-15T07:52:02.201645+07:00",
+      "vitest": [
+        377,
+        377
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    },
+    "T2": {
+      "name": "post15-T2",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "d0aa6315080701def992b9548eb7228ae7de8262fe31c598c64b44157365d1c9",
+      "time": "2026-12-15T07:52:40.929343+07:00",
+      "vitest": [
+        364,
+        364
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    },
+    "P11": {
+      "name": "post15-P11",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "2feccbdbcf89366539fdd84431f81dc8f0540241f52c472ae9a4a1ff697a8c59",
+      "time": "2026-12-15T07:53:19.236313+07:00",
+      "vitest": [
+        365,
+        365
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    },
+    "ALL": {
+      "name": "post15-ALL",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "cb2ad3774562c8129d058832dccb586e761877c88f9d78dcad30d5056a2e3f2e",
+      "time": "2026-12-15T07:51:25.922175+07:00",
+      "vitest": [
+        382,
+        382
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    }
+  },
+  "mocked_flow": {
+    "time": "2026-12-15T07:52:03.792292+07:00",
+    "gateway": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+    "site_tree": "e2af3b5c883d31c29409d93dce355a89802b3fd3",
+    "scripts": {
+      "net_pay_cases.ts": "75a8632e4038420b38e38c2945eaabd87c1d83f70af67ff50bfdda47931536eb",
+      "verify_net_pay.py": "c62645bff676f7bc6bd1b4e29625e974e0b2d23a982fd58eace7b5e49bc0b2c1",
+      "verify_net_packages.py": "7329ff9246909b89305ba40744390c286be5932f2b68f4f3247cc37ebc068cb3",
+      "test_net_packages.py": "217c5ea0ce48f9b8dd95d9466b8c6031ab7c86f4d6dab727115854f40d836487"
+    },
+    "method": "verify_net_pay.main --review with NET set to the merged tree and REVIEW empty because patches are integrated. Tested on git archive. Mocked storage and payment.",
+    "integration": {
+      "exit": 0,
+      "cases": 40,
+      "passed": 40,
+      "sha256_log": "2d27cebc5710b9c13ea67a61dcd0b6b73e08ad0dda79d3f0da9b518211e599b9"
+    },
+    "storage": {
+      "command": "PACK_ROOT=<net-release> python3 -B -m unittest -v test_net_packages.py",
+      "exit": 0,
+      "cases": 12,
+      "passed": 12,
+      "sha256_log": "228c892b9c7017b33e67930eec3d47c2620d91f20a9ad126367f1f831a829d97"
+    },
+    "packages": {
+      "f3": {
+        "sha256": "580ad6ec46e18e385e00e4c85d6c7451aeeb80afbb557122b0843dd4cb8dff72",
+        "file": "dist/f3/bo-khoi-dong.zip",
+        "entries": 42,
+        "bytes": 51684
+      },
+      "k1": {
+        "sha256": "07af7b95536e7a75799bb6a561da7efe7b166ee13b9342133f431b587c8a8187",
+        "file": "dist/kits/k1.zip",
+        "entries": 13,
+        "bytes": 1535002
+      },
+      "k2": {
+        "sha256": "0327f7ab4a89a640758952cf56c694ca3c827dfe53f3cb38a68d291061536c62",
+        "file": "dist/kits/k2.zip",
+        "entries": 13,
+        "bytes": 1641426
+      },
+      "k3": {
+        "sha256": "55485d114f4152c3eec10df1632bb006c0d0da2dae8da6a60cbe88cca17441da",
+        "file": "dist/kits/k3.zip",
+        "entries": 14,
+        "bytes": 1580946
+      },
+      "k4": {
+        "sha256": "9cddbcf2b1a37cb368aad3c45088b77af236f72dbb395a524acebbf394ea2606",
+        "file": "dist/kits/k4.zip",
+        "entries": 11,
+        "bytes": 1717443
+      },
+      "k5": {
+        "sha256": "1a6523b695aa615af8359795519cd7319324b8ea7f6295fe422d03cdfd1d3081",
+        "file": "dist/kits/k5.zip",
+        "entries": 308,
+        "bytes": 1968732
+      },
+      "p11": {
+        "sha256": "87edea8b49588948724ba001c94f595a2471a3cf48c5219deec008c99dafaba2",
+        "file": "dist/kits/p11.zip",
+        "entries": 7,
+        "bytes": 44210
+      }
+    }
+  },
+  "limits": [
+    "No merge or release.",
+    "No staging, real gateway payment, inbox or bank refund tested on these commits.",
+    "Do not add test counts across overlapping suites."
+  ],
+  "status": {
+    "draft_prs": "VERIFIED_CURRENT",
+    "cloudflare_builds": "VERIFIED_CURRENT",
+    "pnpm_check": "VERIFIED_CURRENT",
+    "simulation": "VERIFIED_CURRENT",
+    "integrated_dev_commit": "NOT_APPLICABLE",
+    "provider_e2e": "NOT_CHECKED",
+    "production_release": "HOLD"
+  }
+}

@@ -1,0 +1,119 @@
+diff --git a/src/lib/tranhatam-sepay-checkout.ts b/src/lib/tranhatam-sepay-checkout.ts
+index cd987a3..f6ba12e 100644
+--- a/src/lib/tranhatam-sepay-checkout.ts
++++ b/src/lib/tranhatam-sepay-checkout.ts
+@@ -169,6 +169,9 @@ export async function tranhatamSePayCheckoutResponse(
+     200,
+     "Chuyển khoản để thanh toán",
+     '<div class="card">' +
++      '<nav aria-label="Thông tin trước khi chuyển khoản"><a href="https://tranhatam.com/legal/terms">Điều khoản sử dụng website</a> · ' +
++      '<a href="https://tranhatam.com/legal/privacy">Quyền riêng tư</a> · ' +
++      '<a href="https://tranhatam.com/contact/">Liên hệ về đơn hàng hoặc hoàn tiền</a></nav>' +
+       `<img class="qr" src="${escapeHtml(qrUrl)}" alt="Mã VietQR để chuyển khoản" width="288" height="288">` +
+       "<dl>" +
+       `<dt>Ngân hàng</dt><dd>${escapeHtml(config.bankCode)}</dd>` +
+diff --git a/tests/sepay-checkout.test.ts b/tests/sepay-checkout.test.ts
+index 4eb9f80..4f241c5 100644
+--- a/tests/sepay-checkout.test.ts
++++ b/tests/sepay-checkout.test.ts
+@@ -7,6 +7,7 @@
+  */
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { closeFixture, createFixture, insertKey, type Fixture } from "./helpers/gateway-fixture";
++import { seedTenantSite } from "./helpers/sqlite-d1";
+ import {
+   apiKeyAuth,
+   CODE_A1,
+@@ -15,6 +16,8 @@ import {
+   count,
+   freezeTime,
+   FUTURE,
++  hmacHeaders,
++  hook,
+   hookA,
+   hookB,
+   insertSePayAccount,
+@@ -123,6 +126,47 @@ function forceSuffixes(...suffixes: string[]) {
+ }
+ 
+ describe("POST /internal/checkout-session with provider sepay", () => {
++  it("rehearses onboarding a new Flow test site from missing merchant to one balanced VND ledger capture", async () => {
++    const tenantCode = "flow-fixture";
++    const siteCode = "flow-web-fixture";
++    const site = seedTenantSite(f.d1.sql, { tenantCode, siteCode, domain: "flow.example.test" });
++    const key = "fixture-flow-checkout";
++    await insertKey(f.d1.sql, { id: "key_flow", ...site, plaintext: key, scopes: [CHECKOUT_SCOPE] });
++    const order = request({
++      tenant_code: tenantCode, site_code: siteCode, internal_order_id: "flow-order-fixture",
++      success_url: "https://flow.example.test/return", cancel_url: "https://flow.example.test/cancel"
++    });
++    const held = await checkout(order, key);
++    expect(held.status).toBe(503);
++    expect(sepayIntents()).toBe(0);
++
++    const binding = "FLOW_TEST_SEPAY";
++    const secret = "local-flow-webhook-fixture";
++    insertSePayAccount(f, { id: "flow-test-merchant", tenantId: site.tenantId, binding });
++    setSePayEnv(f, { binding, codePrefix: "FLW", secret });
++    const created = await checkout(order, key);
++    expect(created.status).toBe(201);
++    const code = created.body.payment_code as string;
++    const session = created.body.payment_session_id as string;
++    expect(code).toMatch(/^FLW[A-Z2-9]{8}$/);
++    expect(created.body.provider).toBe("sepay");
++    expect(intent(f, session).payment_status).toBe("created");
++
++    const body = JSON.stringify(tx({ code, content: code, transferAmount: order.amount }));
++    const headers = await hmacHeaders(secret, body);
++    for (let delivery = 0; delivery < 2; delivery++) {
++      expect((await hook(f, tenantCode, body, headers)).status).toBe(200);
++    }
++    expect(intent(f, session).payment_status).toBe("paid");
++    expect(rows(f, "SELECT entry_side, amount, currency, tenant_id FROM ledger_entries ORDER BY sequence_no")).toEqual([
++      { entry_side: "debit", amount: order.amount, currency: "VND", tenant_id: site.tenantId },
++      { entry_side: "credit", amount: order.amount, currency: "VND", tenant_id: site.tenantId }
++    ]);
++    expect(count(f, "provider_events", "provider_code = 'sepay' AND tenant_id = ?", site.tenantId)).toBe(1);
++    expect(count(f, "tranhatam_callback_outbox")).toBe(0);
++    expect(f.outbound).toEqual([]);
++  });
++
+   it("creates a pending intent with a payment code and answers with the transfer instructions; no outbound call", async () => {
+     const res = await checkout(request({ email: "buyer@example.test" }));
+     expect(res.status).toBe(201);
+diff --git a/tests/tranhatam-sepay.test.ts b/tests/tranhatam-sepay.test.ts
+index 8dd4cb2..f0f0fad 100644
+--- a/tests/tranhatam-sepay.test.ts
++++ b/tests/tranhatam-sepay.test.ts
+@@ -160,6 +160,17 @@ describe("the callback contract names the provider that confirmed the payment",
+ });
+ 
+ describe("GET /checkout/{id} for a tranhatam SePay session", () => {
++  it("shows the merchant's public terms, privacy and support before the VietQR payment instructions", async () => {
++    seedIntent(PI);
++    const page = await getPage(PI);
++    expect(page.status).toBe(200);
++    const beforeQr = page.text.split('<img class="qr"')[0];
++    for (const path of ["/legal/terms", "/legal/privacy", "/contact/"]) {
++      expect(beforeQr).toContain(`href="https://tranhatam.com${path}"`);
++    }
++    expect(f.outbound).toEqual([]);
++  });
++
+   it("pending: 200 HTML page with the QR, the account, the exact amount and code, self-refreshing, locked down", async () => {
+     seedIntent(PI);
+     const res = await getPage(PI);
+@@ -217,7 +228,12 @@ describe("GET /checkout/{id} for a tranhatam SePay session", () => {
+     const res = await getPage(PI);
+     expect(res.status).toBe(200);
+     expect(res.text).not.toContain("evil.example");
+-    expect(res.text).not.toContain("<a ");
++    const destinations = Array.from(res.text.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi), match => match[1]);
++    expect(destinations).toEqual([
++      "https://tranhatam.com/legal/terms",
++      "https://tranhatam.com/legal/privacy",
++      "https://tranhatam.com/contact/"
++    ]);
+   });
+ 
+   it.each([

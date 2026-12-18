@@ -1,0 +1,1513 @@
+{
+  "scope": "Team D, payment operations. VND, no live writes. No auto-approval or go-live inferred.",
+  "date": "2026-12-14",
+  "sepay": {
+    "at": {
+      "current_time": "2026-12-14 08:12:03 UTC"
+    },
+    "hooks": [
+      {
+        "name": "Universe staging",
+        "auth": "Api_Key",
+        "host": "universe-app-staging.iai.one"
+      },
+      {
+        "name": "pay.iai.one",
+        "auth": "HMAC_SHA256",
+        "host": "pay.iai.one"
+      },
+      {
+        "name": "Sách THT - sach.tranhatam.com",
+        "auth": "HMAC_SHA256",
+        "host": "sach.tranhatam.com"
+      },
+      {
+        "name": "Tranhatam.com - thanh toan (bản sao)",
+        "auth": "HMAC_SHA256",
+        "host": "api.tranhatam.com"
+      },
+      {
+        "name": "Chốt Cọc",
+        "auth": "HMAC_SHA256",
+        "host": "chotcoc.iai.one"
+      },
+      {
+        "name": "Chốt Cọc / chotcoc",
+        "auth": "HMAC_SHA256",
+        "host": "chotcoc.iai.one"
+      },
+      {
+        "name": "IAI Goi Viec - goiviec.iai.one",
+        "auth": "HMAC_SHA256",
+        "host": "sepay-goiviec.iai.one"
+      },
+      {
+        "name": "IAI Ban Giao - bangiao.iai.one",
+        "auth": "HMAC_SHA256",
+        "host": "sepay-bangiao.iai.one"
+      },
+      {
+        "name": "IAI Chốt Việc ?? chotviec.iai.one",
+        "auth": "HMAC_SHA256",
+        "host": "sepay-chotviec.iai.one"
+      },
+      {
+        "name": "Tranhatam.com - thanh toan",
+        "auth": "HMAC_SHA256",
+        "host": "api.tranhatam.com"
+      },
+      {
+        "name": "Namtrieu10D - giao hang",
+        "auth": "Api_Key",
+        "host": "shop.tranhatam.com"
+      }
+    ],
+    "fail": [
+      [
+        "Namtrieu10D - giao hang",
+        "2026-12-11T20:32:08+07:00",
+        402
+      ],
+      [
+        "Namtrieu10D - giao hang",
+        "2026-12-11T20:29:46+07:00",
+        402
+      ],
+      [
+        "Namtrieu10D - giao hang",
+        "2026-12-11T20:28:45+07:00",
+        402
+      ],
+      [
+        "Chốt Cọc",
+        "2026-12-11T20:27:46+07:00",
+        402
+      ],
+      [
+        "Chốt Cọc / chotcoc",
+        "2026-12-11T20:27:46+07:00",
+        402
+      ],
+      [
+        "Namtrieu10D - giao hang",
+        "2026-12-11T20:27:45+07:00",
+        402
+      ]
+    ],
+    "tx_count": 1,
+    "more": false,
+    "out10": 0,
+    "note": "9 active of 11. Failure rows are name, event timestamp, HTTP. One corresponding PIO transfer in scope, no retry. Not six different sales."
+  },
+  "siteMappings": {
+    "db": "pay-iai-one-prod",
+    "at": 1797236000310,
+    "columns": [
+      "tenant_code",
+      "site_code",
+      "domain",
+      "active",
+      "site_scopes",
+      "provider_types"
+    ],
+    "rows": [
+      [
+        "aiaccountingloop",
+        "aiaccountingloop",
+        "aiaccountingloop.com",
+        0,
+        "[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "dsts",
+        "duongsaotoasang",
+        "duongsaotoasang.com",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "iai",
+        "pay",
+        "pay.iai.one",
+        1,
+        null,
+        null
+      ],
+      [
+        "lamviecmuonnoi",
+        "lamviecmuonnoi",
+        "lamviecmuonnoi.com",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "maytinhai",
+        "maytinhai",
+        "maytinhai.org",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "muonnoi",
+        "muonnoi",
+        "muonnoi.org",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "nguyenlananh",
+        "nguyenlananh",
+        "nguyenlananh.com",
+        1,
+        "[\"*\"],[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "probe",
+        "probe",
+        "example.com",
+        1,
+        null,
+        null
+      ],
+      [
+        "tramsaigon",
+        "tramsaigon",
+        "tramsaigon.com",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        null
+      ],
+      [
+        "tranhatam",
+        "tranhatam",
+        "tranhatam.com",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        "payos,sepay"
+      ],
+      [
+        "tranhatam",
+        "tranhatam-net",
+        "tranhatam.net",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        "payos,sepay"
+      ],
+      [
+        "vetuonglai",
+        "vetuonglai-member",
+        "member.vetuonglai.com",
+        1,
+        "[\"internal:checkout-session:create\"]",
+        "payos"
+      ]
+    ],
+    "writes": 0,
+    "sql": "SELECT t.tenant_code,ms.site_code,ms.domain,ms.active,(select group_concat(distinct sk.scopes_json) from service_api_keys sk WHERE sk.site_id=ms.id AND sk.revoked_at IS NULL) AS site_scopes, (select group_concat(distinct pa.provider_code) from provider_accounts pa where pa.tenant_id=t.id and pa.status='active' and live_mode=1) AS provider_types FROM merchant_sites ms JOIN tenants t ON ms.tenant_id=t.id ORDER BY t.tenant_code,ms.site_code"
+  },
+  "directApps": [
+    {
+      "db": "iai-chot-viec",
+      "at": 1797237311808,
+      "columns": [
+        "product_id",
+        "amount",
+        "state",
+        "paid_at",
+        "payment_provider",
+        "len",
+        "events",
+        "grants"
+      ],
+      "rows": [
+        [
+          "kit",
+          490000,
+          "paid",
+          1795008152629,
+          "sepay",
+          16,
+          1,
+          0
+        ]
+      ],
+      "writes": 0,
+      "sql": "SELECT o.product_id,o.amount,o.state,o.paid_at,o.payment_provider, length(o.order_code) AS len, count(distinct e.reference) AS events, count(distinct a.id) AS grants FROM orders o LEFT JOIN payment_events e ON o.id=e.order_id AND o.amount=e.amount LEFT JOIN entitlements a ON a.order_id=o.id WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id LIMIT 15"
+    },
+    {
+      "db": "iai-ban-giao",
+      "at": 1797237313372,
+      "columns": [
+        "product_id",
+        "amount",
+        "status",
+        "mode",
+        "paid_at",
+        "len",
+        "event_status",
+        "events",
+        "same_time_grants"
+      ],
+      "rows": [
+        [
+          "kit",
+          490000,
+          "paid",
+          "live",
+          1795009200000,
+          18,
+          "matched",
+          1,
+          0
+        ]
+      ],
+      "writes": 0,
+      "sql": "SELECT o.product_id,o.amount,o.status,o.mode,o.paid_at,length(o.payment_code) as len,e.status AS event_status, count(distinct e.event_key) AS events,(SELECT count(*) FROM entitlements a WHERE a.user_id=o.user_id AND a.product_id=o.product_id AND a.mode=o.mode AND a.project_id IS o.project_id AND a.created_at=o.paid_at) AS same_time_grants FROM orders o LEFT JOIN payment_events e ON o.id=e.order_id AND e.amount=o.amount WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id,e.status LIMIT 15"
+    },
+    {
+      "db": "iai-goiviec",
+      "at": 1797237314871,
+      "columns": [
+        "plan_id",
+        "amount",
+        "status",
+        "is_demo",
+        "paid_at",
+        "fulfilled_at",
+        "payment_provider",
+        "len",
+        "events",
+        "ledger_rows"
+      ],
+      "rows": [
+        [
+          "kit",
+          490000,
+          "paid",
+          0,
+          "2026-11-18T14:14:01.475Z",
+          "2026-11-18T14:14:01.554Z",
+          "sepay",
+          16,
+          1,
+          1
+        ]
+      ],
+      "writes": 0,
+      "sql": "SELECT o.plan_id,o.amount,o.status,o.is_demo,o.paid_at,o.fulfilled_at,o.payment_provider,length(o.order_code) as len,count(distinct e.reference) AS events, count(distinct l.id) AS ledger_rows FROM orders o LEFT JOIN sepay_events e ON o.id=e.order_id LEFT JOIN ledger l ON l.order_id=o.id AND l.amount=o.amount WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id LIMIT 15"
+    },
+    {
+      "db": "iai-ban-giao",
+      "at": 1797237316086,
+      "columns": [
+        "product_id",
+        "mode",
+        "status",
+        "grants_same_user_product_mode",
+        "also_same_project"
+      ],
+      "rows": [
+        [
+          "kit",
+          "live",
+          "paid",
+          1,
+          1
+        ]
+      ],
+      "writes": 0,
+      "sql": "SELECT o.product_id,o.mode,o.status, count(distinct a.id) as grants_same_user_product_mode, count(distinct CASE WHEN a.project_id IS o.project_id THEN a.id END) AS also_same_project FROM orders o LEFT JOIN entitlements a ON a.user_id=o.user_id AND a.product_id=o.product_id AND a.mode=o.mode WHERE o.amount=490000 AND o.paid_at IS NOT NULL GROUP BY o.id LIMIT 8"
+    }
+  ],
+  "cloudflareVersions": [
+    {
+      "name": "tranhatam-net",
+      "errors": [],
+      "version": [
+        [
+          "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+          100
+        ]
+      ],
+      "deployed": "2026-12-12T15:51:22.921208Z",
+      "secrets": [
+        "MAIL_FROM",
+        "PAY_IAI_ONE_API_KEY",
+        "TURNSTILE_SECRET",
+        "TURNSTILE_SITE_KEY"
+      ],
+      "prod": [
+        [
+          "AI_PROVIDER",
+          "aiagent"
+        ],
+        [
+          "EMAIL_PROVIDER",
+          "cloudflare"
+        ],
+        [
+          "ENVIRONMENT",
+          "production"
+        ],
+        [
+          "PAYMENT_PROVIDER",
+          "pay-iai-one"
+        ],
+        [
+          "SALES_BUNDLE",
+          "true"
+        ],
+        [
+          "SALES_K1",
+          "true"
+        ],
+        [
+          "SALES_K2",
+          "true"
+        ],
+        [
+          "SALES_K3",
+          "true"
+        ],
+        [
+          "SALES_K4",
+          "true"
+        ],
+        [
+          "SALES_K5",
+          "true"
+        ],
+        [
+          "SALES_P1",
+          "true"
+        ],
+        [
+          "SALES_P11",
+          "true"
+        ],
+        [
+          "SALES_P5",
+          "true"
+        ]
+      ]
+    },
+    {
+      "name": "tranhatam-net-staging",
+      "error": "not_found_10007"
+    },
+    {
+      "name": "pay-iai-one",
+      "errors": [],
+      "version": [
+        [
+          "d757094b-d792-48e9-af47-dfabda42d037",
+          100
+        ]
+      ],
+      "deployed": "2026-12-08T04:47:55.60161Z",
+      "secrets": [
+        "EMAIL_FROM_BILLING",
+        "EMAIL_FROM_PAY",
+        "EMAIL_REPLY_TO_SUPPORT",
+        "MAIL_API_KEY",
+        "MAIL_API_WORKSPACE_ID",
+        "PAY_EMAIL_ADAPTER_INTERNAL_KEY",
+        "PAY_IAI_ONE_API_KEY",
+        "PAY_IAI_ONE_WEBHOOK_SECRET",
+        "SEPAY_TRANHATAM_ACCOUNT_NAME",
+        "SEPAY_TRANHATAM_BANK_ACCOUNT",
+        "SEPAY_TRANHATAM_BANK_CODE",
+        "SEPAY_TRANHATAM_PAYMENT_CODE_PREFIX",
+        "SEPAY_TRANHATAM_WEBHOOK_SECRET",
+        "TURNSTILE_SECRET"
+      ],
+      "prod": []
+    },
+    {
+      "name": "iai-chot-viec",
+      "errors": [],
+      "version": [
+        [
+          "e14d333f-c3c5-4d1d-a4b2-483665a6c1e1",
+          100
+        ]
+      ],
+      "deployed": "2026-11-21T11:49:13.273538Z",
+      "secrets": [
+        "SEPAY_WEBHOOK_SECRET"
+      ],
+      "prod": [
+        [
+          "PAYMENT_PROVIDER",
+          "sepay"
+        ]
+      ]
+    },
+    {
+      "name": "iai-ban-giao",
+      "errors": [],
+      "version": [
+        [
+          "a17997fc-f239-437f-8973-38713eefac94",
+          100
+        ]
+      ],
+      "deployed": "2026-11-21T11:46:52.997842Z",
+      "secrets": [
+        "SEPAY_WEBHOOK_SECRET"
+      ],
+      "prod": []
+    },
+    {
+      "name": "iai-goiviec",
+      "errors": [],
+      "version": [
+        [
+          "d99edc34-c6dc-4fe3-9530-3d3280d0191c",
+          100
+        ]
+      ],
+      "deployed": "2026-11-21T11:48:08.572874Z",
+      "secrets": [
+        "SEPAY_WEBHOOK_SECRET"
+      ],
+      "prod": [
+        [
+          "DEMO_MODE",
+          "false"
+        ],
+        [
+          "PAYMENT_PROVIDER",
+          "sepay"
+        ]
+      ]
+    },
+    {
+      "name": "iai-chot-viec-sepay",
+      "errors": [],
+      "version": [
+        [
+          "c5514113-460f-40d9-98e5-8aa57b3d1d2e",
+          100
+        ]
+      ],
+      "deployed": "2026-11-18T13:05:29.595004Z",
+      "secrets": [
+        "SEPAY_WEBHOOK_SECRET"
+      ],
+      "prod": []
+    },
+    {
+      "name": "iai-ban-giao-sepay",
+      "errors": [],
+      "version": [
+        [
+          "cbd6ec2a-8bd2-43cd-96b6-000667af97f9",
+          100
+        ]
+      ],
+      "deployed": "2026-11-18T13:05:37.662905Z",
+      "secrets": [
+        "SEPAY_WEBHOOK_SECRET"
+      ],
+      "prod": []
+    },
+    {
+      "name": "iai-goiviec-sepay",
+      "errors": [],
+      "version": [
+        [
+          "f93ec981-6a29-4d98-8a7b-61c506544999",
+          100
+        ]
+      ],
+      "deployed": "2026-11-18T13:05:46.366025Z",
+      "secrets": [
+        "SEPAY_WEBHOOK_SECRET"
+      ],
+      "prod": []
+    }
+  ],
+  "workerSnapshotNote": "Only names for payment, mail, AI or Turnstile bindings selected. Values of secrets never exported. Match versions to deployment separately.",
+  "netProd": {
+    "orders": {
+      "db": "tranhatam-net",
+      "at": 1797237907059,
+      "columns": [
+        "sku",
+        "status",
+        "n"
+      ],
+      "rows": [
+        [
+          "test-10k",
+          "expired",
+          1
+        ],
+        [
+          "test-10k",
+          "refunded",
+          1
+        ]
+      ],
+      "writes": 0
+    },
+    "kitSettings": {
+      "db": "tranhatam-net",
+      "at": 1797236654700,
+      "columns": [
+        "key",
+        "metadata_bytes"
+      ],
+      "rows": [],
+      "writes": 0
+    },
+    "r2": {
+      "objects": 0,
+      "received": true
+    },
+    "r2Bucket": "tranhatam-net-files",
+    "legal": "content/legal/nguoi-ban.json; plan/ops/brain/DECISIONS.md D36; /phap-ly/nguoi-ban/ and /phap-ly/hoan-tien/",
+    "authorization": "HOLD. No admin write. No keys changed. No receipt of external-customer funds in this query."
+  },
+  "vercel": [
+    {
+      "url": "shop.tranhatam.com",
+      "error": false,
+      "id": "dpl_Hzbux154PCPDUyvXDNtZ2ne5XZTy",
+      "project": "namtrieu10d",
+      "state": "READY",
+      "target": "production",
+      "sha": "86904bb9ca421c799b7556a692139b1bea0eea5e",
+      "blocked": null
+    },
+    {
+      "url": "chotcoc.iai.one",
+      "error": false,
+      "id": "dpl_3Hk1imb3VvjLL2t7Vm9n9D8TmJMU",
+      "project": "chotcoc",
+      "state": "READY",
+      "target": "production",
+      "sha": "d067fd632d182a52da93c54d8d0d59d114b16288",
+      "blocked": null
+    },
+    {
+      "url": "sach.tranhatam.com",
+      "error": false,
+      "id": "dpl_54QFMmS653tPHZAdfmKeAEV9QbwS",
+      "project": "sach-tranhatam",
+      "state": "READY",
+      "target": "production",
+      "sha": null,
+      "blocked": null
+    }
+  ],
+  "priorBill": {
+    "ref": "SEPAY_402_RECHECK_2026-12-14.json#vercel.observed_invoice",
+    "status": "REPORTED_UNVERIFIED for current balance; no settlement attempted"
+  },
+  "handoff": {
+    "repo": "tranhatam-collab/iai-platform-fresh",
+    "head": "5fa0f73f73cf907b2df7338ab4b37f8e4f7274fc",
+    "branch": "handoff/team-d-payments-2026-12-03",
+    "worktree": "existing modified and untracked items retained; new evidence uncommitted"
+  },
+  "otherRefs": {
+    "Tranhatam_net_origin_dev": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+    "Namtrieu10D_main": "86904bb9ca421c799b7556a692139b1bea0eea5e",
+    "chotcoc_main": "029206817124f6e924e5422688f04295034905ec",
+    "nguyenlananh.com_main": "5443a44f66fc82344ac88a73b13b47f8559bfcac",
+    "pay_main": "9962aebb8712cb238aab825815a9793b63c54844",
+    "pay_prod_integration_branch": "ac21095360a0d4847af6dec5511d96a1fac666c4"
+  },
+  "remoteMethod": "git ls-remote over authenticated SSH, 2026-12-14. PR ref object IDs only. No inference of approval, merged state or deployment.",
+  "prodActions": [],
+  "checked_at": "2026-12-14T08:49:17.378336+00:00",
+  "http": [
+    {
+      "url": "https://shop.tranhatam.com/",
+      "status": 402,
+      "at": "2026-12-14T08:45:58.045746+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+      "status": 402,
+      "at": "2026-12-14T08:45:58.484446+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://chotcoc.iai.one/",
+      "status": 402,
+      "at": "2026-12-14T08:45:59.199770+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+      "status": 402,
+      "at": "2026-12-14T08:45:59.640610+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://sach.tranhatam.com/",
+      "status": 402,
+      "at": "2026-12-14T08:46:00.404865+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+      "status": 402,
+      "at": "2026-12-14T08:46:00.907863+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/nguoi-ban",
+      "status": 307,
+      "at": "2026-12-14T08:46:01.619441+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/hoan-tien",
+      "status": 307,
+      "at": "2026-12-14T08:46:02.057957+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/dieu-khoan",
+      "status": 307,
+      "at": "2026-12-14T08:46:02.537812+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/bao-mat",
+      "status": 307,
+      "at": "2026-12-14T08:46:02.970454+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://goiviec.iai.one/",
+      "status": 302,
+      "at": "2026-12-14T08:46:03.671991+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://bangiao.iai.one/",
+      "status": 302,
+      "at": "2026-12-14T08:46:04.361704+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://chotviec.iai.one/",
+      "status": 302,
+      "at": "2026-12-14T08:46:05.078872+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://tranhatam.net/admin/api/kits/k1/package",
+      "status": 302,
+      "at": "2026-12-14T08:46:05.525654+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://pay.iai.one/health",
+      "status": 200,
+      "at": "2026-12-14T08:46:06.382633+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/api/config",
+      "status": 200,
+      "at": "2026-12-14T08:46:09.028650+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/nguoi-ban/",
+      "status": 200,
+      "at": "2026-12-14T08:46:21.944657+00:00",
+      "vercel_disabled": false,
+      "access_login": false,
+      "hash": "a6da9e2df11ad78bbe1ec5590d72482062eda12e0ff4508712cb7d36dd5e00aa",
+      "seller": true,
+      "mst": true,
+      "manual": false,
+      "window": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/hoan-tien/",
+      "status": 200,
+      "at": "2026-12-14T08:46:22.510276+00:00",
+      "vercel_disabled": false,
+      "access_login": false,
+      "hash": "ed533bc9179aadfe6a2d2360dbdcea4fcacc40d0bea42cb213adfc278823b1d0",
+      "seller": false,
+      "mst": false,
+      "manual": true,
+      "window": true
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/dieu-khoan/",
+      "status": 200,
+      "at": "2026-12-14T08:46:23.000172+00:00",
+      "vercel_disabled": false,
+      "access_login": false,
+      "hash": "7b9ff9d8176926f9b8dd51b0d889487394f6dfcbc112e997bd609cc493e54ade",
+      "seller": false,
+      "mst": false,
+      "manual": true,
+      "window": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/bao-mat/",
+      "status": 200,
+      "at": "2026-12-14T08:46:23.480764+00:00",
+      "vercel_disabled": false,
+      "access_login": false,
+      "hash": "664438ad85c9f25a15dd927fb7d182e58eb60e16e7ab2530fcdcbf424394a7cb",
+      "seller": false,
+      "mst": false,
+      "manual": false,
+      "window": false
+    }
+  ],
+  "PR_head_refs": [
+    {
+      "repo": "tranhatam-collab/pay.iai.one",
+      "n": "1",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/pay.iai.one/pull/1",
+      "previous": "55ebe0aff1bcda7e8cf28682ec0b3fe1eb949979",
+      "now": "55ebe0aff1bcda7e8cf28682ec0b3fe1eb949979",
+      "base_sha": "9962aebb8712cb238aab825815a9793b63c54844",
+      "default_sha": "9962aebb8712cb238aab825815a9793b63c54844",
+      "exit": 0,
+      "time": "2026-12-14T08:34:45.408736+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/nguyenai.net",
+      "n": "15",
+      "base": "OMCODE/rc-provenance-staging-hardening-20260811",
+      "url": "https://github.com/tranhatam-collab/nguyenai.net/pull/15",
+      "previous": "d20d7c34f870b3eefe01a783cfa4ac7fe54430c6",
+      "now": "d20d7c34f870b3eefe01a783cfa4ac7fe54430c6",
+      "base_sha": "0bfba05eb86edca938c11f036cb4b53f550698af",
+      "default_sha": "79409101dcd27e430de641ed04b8ec7c54171f86",
+      "exit": 0,
+      "time": "2026-12-14T08:34:48.141624+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/nguyenlananh.com",
+      "n": "13",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/nguyenlananh.com/pull/13",
+      "previous": "d55d38bf026609f1f78087bf5e3a5683607406e1",
+      "now": "d55d38bf026609f1f78087bf5e3a5683607406e1",
+      "base_sha": "5443a44f66fc82344ac88a73b13b47f8559bfcac",
+      "default_sha": "5443a44f66fc82344ac88a73b13b47f8559bfcac",
+      "exit": 0,
+      "time": "2026-12-14T08:34:51.142893+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/nhachung-worker",
+      "n": "1",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/nhachung-worker/pull/1",
+      "previous": "b874c6e6c6608a0faed7a187cefc50239830de2c",
+      "now": "b874c6e6c6608a0faed7a187cefc50239830de2c",
+      "base_sha": "299f9a5b470b6f2dc511a106be51fe8ce950acd5",
+      "default_sha": "299f9a5b470b6f2dc511a106be51fe8ce950acd5",
+      "exit": 0,
+      "time": "2026-12-14T08:34:53.786333+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/tramsaigon.com",
+      "n": "1",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/tramsaigon.com/pull/1",
+      "previous": "b91a2dd2c029e6f7d10c1dae583633825018aa86",
+      "now": "b91a2dd2c029e6f7d10c1dae583633825018aa86",
+      "base_sha": "a997ed6ac2d40a08a05ab3b1b881bb6de51e8fed",
+      "default_sha": "a997ed6ac2d40a08a05ab3b1b881bb6de51e8fed",
+      "exit": 0,
+      "time": "2026-12-14T08:34:56.477389+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/WEB-TRANHATAM.COM",
+      "n": "9",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/WEB-TRANHATAM.COM/pull/9",
+      "previous": "8dbd89fb637eb27dec9e950af7daa5c2cce97759",
+      "now": "8dbd89fb637eb27dec9e950af7daa5c2cce97759",
+      "base_sha": "bb312a1b0a55868cb650a4325c5ab0ec75bb4354",
+      "default_sha": "bb312a1b0a55868cb650a4325c5ab0ec75bb4354",
+      "exit": 0,
+      "time": "2026-12-14T08:34:59.205606+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/omdalat.com",
+      "n": "29",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/omdalat.com/pull/29",
+      "previous": "59a931594ed708e4f51c861035e747115a71ade8",
+      "now": "59a931594ed708e4f51c861035e747115a71ade8",
+      "base_sha": "4e4a390c8fa9bbbf4330cc4741d9a7da7086e621",
+      "default_sha": "4e4a390c8fa9bbbf4330cc4741d9a7da7086e621",
+      "exit": 0,
+      "time": "2026-12-14T08:35:02.350271+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/duongsaotoasang-web",
+      "n": "2",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/duongsaotoasang-web/pull/2",
+      "previous": "bd90b73750df9fc536eee63997da4efdf75a6bda",
+      "now": "bd90b73750df9fc536eee63997da4efdf75a6bda",
+      "base_sha": "160d80c705a57b0d8b751823a612bc69a4cdda79",
+      "default_sha": "160d80c705a57b0d8b751823a612bc69a4cdda79",
+      "exit": 0,
+      "time": "2026-12-14T08:35:05.019924+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/maytinh-os",
+      "n": "1",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/maytinh-os/pull/1",
+      "previous": "c22b7a757606264dc2342f8e3fa5a5e36f62d0f9",
+      "now": "c22b7a757606264dc2342f8e3fa5a5e36f62d0f9",
+      "base_sha": "b4eaa3e237c24c5b15d0cf18c50901d88979d217",
+      "default_sha": "b4eaa3e237c24c5b15d0cf18c50901d88979d217",
+      "exit": 0,
+      "time": "2026-12-14T08:35:08.112206+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/Computer-AI",
+      "n": "7",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/Computer-AI/pull/7",
+      "previous": "963be5f4ea84904e50e8fb936196bce634fbde77",
+      "now": "963be5f4ea84904e50e8fb936196bce634fbde77",
+      "base_sha": "20e87f92301540099ec7786ad023d0883fd8ffdc",
+      "default_sha": "20e87f92301540099ec7786ad023d0883fd8ffdc",
+      "exit": 0,
+      "time": "2026-12-14T08:35:11.055792+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/vetuonglai",
+      "n": "1",
+      "base": "main",
+      "url": "https://github.com/tranhatam-collab/vetuonglai/pull/1",
+      "previous": "12d1d8dddf8b7f4da68b64a2a98fbfa8195dff45",
+      "now": "12d1d8dddf8b7f4da68b64a2a98fbfa8195dff45",
+      "base_sha": "b94255b203ade5f690380a205fc3f1103a9034d9",
+      "default_sha": "b94255b203ade5f690380a205fc3f1103a9034d9",
+      "exit": 0,
+      "time": "2026-12-14T08:35:15.060755+00:00"
+    },
+    {
+      "repo": "tranhatam-collab/AI.OMDALA.COM",
+      "n": "4",
+      "base": "OMCODE/team1-continuous-plan-sync-20260428",
+      "url": "https://github.com/tranhatam-collab/AI.OMDALA.COM/pull/4",
+      "previous": "1d9d362c32b9b66244ab631ea06231ec9886b8cc",
+      "now": "1d9d362c32b9b66244ab631ea06231ec9886b8cc",
+      "base_sha": "a5d7563cc7827bd3d41f3a509ba528f9a28999df",
+      "default_sha": "a5d7563cc7827bd3d41f3a509ba528f9a28999df",
+      "exit": 0,
+      "time": "2026-12-14T08:35:17.820711+00:00"
+    }
+  ],
+  "hashes": {
+    "IAI_CHOT_VIEC_LOCAL_E2E_2026-12-14.patch": "1b8819831e44b0c81d44fb7fe19f3fdfeb45a4ea47eee20a8f0023f1a34d88ac",
+    "CHOTCOC_MAIN_SEPAY_2026-12-14.patch": "2209cd1b8265438305f727fffefc083b865d69af985f43ec1b244dc53abd995a",
+    "net_pay_cases.ts": "208a7718b1ec0218dadc7b4b29914d20b010a6d1f3fd71554029c40e50938f78",
+    "TRANHATAM_NET_REFUND_2026-12-14.patch": "3707399659dfb3c6ff3ea9fb5b7f1ca5df97b81b0e1d641a438790decb9b2cad",
+    "verify_net_pay.py": "da5dda4bcc72a283c879090ddce5065fd8777da7f5eee07a803e46131639b739",
+    "TRANHATAM_NET_F05_2026-12-14.patch": "cb4723fa0f2b5b4933086df15cff7f1bda26eb467dd438349600a9e7e592f10d",
+    "PAY_RECONCILIATION_2026-12-14.patch": "121fa34e89dde2cae8be5deabcc1d1e77d6b638cfccc9881f3f820bc5ef66f7c",
+    "SEPAY_402_RECHECK_2026-12-14.json": "f5c65ea6ce8ea457b930bed69105863e5f52f63d1721956526a9d443c037ff50"
+  },
+  "zip": {
+    "f3": {
+      "file": "dist/f3/bo-khoi-dong.zip",
+      "sha256": "580ad6ec46e18e385e00e4c85d6c7451aeeb80afbb557122b0843dd4cb8dff72",
+      "bytes": 51684,
+      "entries": 42,
+      "matches_T2": true
+    },
+    "k1": {
+      "file": "dist/kits/k1.zip",
+      "sha256": "07af7b95536e7a75799bb6a561da7efe7b166ee13b9342133f431b587c8a8187",
+      "bytes": 1535002,
+      "entries": 13,
+      "matches_T2": true
+    },
+    "k2": {
+      "file": "dist/kits/k2.zip",
+      "sha256": "0327f7ab4a89a640758952cf56c694ca3c827dfe53f3cb38a68d291061536c62",
+      "bytes": 1641426,
+      "entries": 13,
+      "matches_T2": true
+    },
+    "k3": {
+      "file": "dist/kits/k3.zip",
+      "sha256": "55485d114f4152c3eec10df1632bb006c0d0da2dae8da6a60cbe88cca17441da",
+      "bytes": 1580946,
+      "entries": 14,
+      "matches_T2": true
+    },
+    "k4": {
+      "file": "dist/kits/k4.zip",
+      "sha256": "9cddbcf2b1a37cb368aad3c45088b77af236f72dbb395a524acebbf394ea2606",
+      "bytes": 1717443,
+      "entries": 11,
+      "matches_T2": true
+    },
+    "k5": {
+      "file": "dist/kits/k5.zip",
+      "sha256": "1a6523b695aa615af8359795519cd7319324b8ea7f6295fe422d03cdfd1d3081",
+      "bytes": 1968732,
+      "entries": 308,
+      "matches_T2": true
+    },
+    "p11": {
+      "file": "dist/kits/p11.zip",
+      "sha256": "87edea8b49588948724ba001c94f595a2471a3cf48c5219deec008c99dafaba2",
+      "bytes": 44210,
+      "entries": 7,
+      "matches_T2": true
+    }
+  },
+  "local_pair": {
+    "source_site": {
+      "root": "~/.codex/worktrees/sepay-f05-20261214/Tranhatam.net",
+      "repo": "git@github.com:tranhatam-collab/Tranhatam.net.git",
+      "branch": "codex/sepay-f05-reconcile-20261214",
+      "head": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "working_tree": [
+        "M apps/api/src/providers/pay-iai-one.ts",
+        " M apps/api/src/teams/t1/lifecycle.ts",
+        " M apps/api/src/teams/t1/orders.ts",
+        " M apps/api/src/teams/t1/reconcile.ts",
+        " M apps/api/src/teams/t2/kits.ts",
+        " M tests/t1-doi-soat.test.ts",
+        " M tests/t1-pay-iai-one.test.ts",
+        "?? plan/ops/reports/2026-12-14/",
+        "?? tests/team-pay-refund.test.ts"
+      ]
+    },
+    "source_gateway": {
+      "root": "~/.codex/worktrees/pay-n004-20261214/pay.iai.one",
+      "repo": "https://github.com/tranhatam-collab/pay.iai.one.git",
+      "branch": "codex/n004-paypal-sandbox-20261214",
+      "head": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+      "working_tree": [
+        "M src/index.ts",
+        " M tests/f01-review-gaps.test.ts",
+        "?? src/sandbox/"
+      ]
+    },
+    "net_source_note": "Seven tracked file changes and one new regression test across F05 and refund patches. Existing report folder kept. Git archive of each base and pinned patch set used for final paired run. Unrelated PayPal sandbox excluded.",
+    "commands": [
+      {
+        "cmd": "pnpm check",
+        "exit": 0,
+        "vitest": {
+          "passed": 379,
+          "total": 379,
+          "files": 70
+        },
+        "web_pages": 32,
+        "worker": "dry-run only",
+        "guardian": {
+          "files": 36,
+          "violations": 0
+        },
+        "queue_tests": 9
+      },
+      {
+        "cmd": "python3 -B plan/data/test_model_v2.py",
+        "exit": 0,
+        "tests": 79,
+        "expected_failures": 3
+      },
+      {
+        "cmd": "python3 verify_net_pay.py /path/to/Tranhatam.net /path/to/pay.iai.one",
+        "exit": 0,
+        "node": "24.22.1",
+        "passed": 19,
+        "total": 19,
+        "checked_at": "2026-12-14T08:38:11.374989+00:00"
+      }
+    ],
+    "negative_control": {
+      "before_refund_patch": "5/5 regressions failed (download after full or line refund, aggregate ceiling, concurrency, ledger rollback).",
+      "before_amount_guard": "19/19 failed when gateway detail unavailable after authenticated event.",
+      "after": "7/7 regressions in 379. 19/19 declined access until amount available, then granted once."
+    },
+    "scope": "Real site + gateway handlers, SQLite D1 adapter, memory R2, disposable HMAC fixtures with negative signature and replay, synthetic clock and buyer, mock email outbox. No real SePay/SMTP, invoices, cash movement or bank reconciliation. P1/P5 tested through grant, not final delivery of professional services. F3 one additional download.",
+    "cases": [
+      {
+        "label": "p5-essential",
+        "vnd": 27860000,
+        "grants": 1,
+        "downloads": 0,
+        "mails": 1,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "p5-growth",
+        "vnd": 41860000,
+        "grants": 1,
+        "downloads": 0,
+        "mails": 1,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "p5-authority",
+        "vnd": 69860000,
+        "grants": 1,
+        "downloads": 0,
+        "mails": 1,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "p1-pro",
+        "vnd": 1290000,
+        "grants": 1,
+        "downloads": 0,
+        "mails": 1,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "p1-deep",
+        "vnd": 3900000,
+        "grants": 1,
+        "downloads": 0,
+        "mails": 1,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "k1",
+        "vnd": 790000,
+        "grants": 1,
+        "downloads": 1,
+        "mails": 2,
+        "f3": true,
+        "refundedSku": "k1",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "k2",
+        "vnd": 1290000,
+        "grants": 1,
+        "downloads": 1,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "k3",
+        "vnd": 1990000,
+        "grants": 1,
+        "downloads": 1,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "k4",
+        "vnd": 1290000,
+        "grants": 1,
+        "downloads": 1,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "k5",
+        "vnd": 2490000,
+        "grants": 1,
+        "downloads": 1,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "bundle",
+        "vnd": 5900000,
+        "grants": 5,
+        "downloads": 5,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "p1-pro+k1",
+        "vnd": 2080000,
+        "grants": 2,
+        "downloads": 1,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "p1-deep+k1",
+        "vnd": 4690000,
+        "grants": 2,
+        "downloads": 1,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "",
+        "reconciled": 1,
+        "refund_local": false
+      },
+      {
+        "label": "k1+p11",
+        "vnd": 1780000,
+        "grants": 2,
+        "downloads": 2,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "p11",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "k2+p11",
+        "vnd": 2280000,
+        "grants": 2,
+        "downloads": 2,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "p11",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "k3+p11",
+        "vnd": 2980000,
+        "grants": 2,
+        "downloads": 2,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "p11",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "k4+p11",
+        "vnd": 2280000,
+        "grants": 2,
+        "downloads": 2,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "p11",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "k5+p11",
+        "vnd": 3480000,
+        "grants": 2,
+        "downloads": 2,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "p11",
+        "reconciled": 1,
+        "refund_local": true
+      },
+      {
+        "label": "bundle+p11",
+        "vnd": 6890000,
+        "grants": 6,
+        "downloads": 6,
+        "mails": 2,
+        "f3": false,
+        "refundedSku": "p11",
+        "reconciled": 1,
+        "refund_local": true
+      }
+    ]
+  },
+  "chotcoc": {
+    "source": {
+      "root": "~/.codex/worktrees/pay-sepay-402-20261214/chotcoc",
+      "repo": "git@github.com:tranhatam-collab/chotcoc.git",
+      "branch": "codex/sepay-chotcoc-402-20261214",
+      "head": "e4690c37b9617e83bf0e0d1d6c01854cc9d155a2",
+      "working_tree": [
+        "M api/_lib/sepay.js",
+        " M api/_lib/store.js",
+        " M api/webhooks/sepay.js",
+        " M package-lock.json",
+        " M package.json",
+        "?? tools/sepay-handler.test.js"
+      ]
+    },
+    "tested_on": "029206817124f6e924e5422688f04295034905ec",
+    "patch": "CHOTCOC_MAIN_SEPAY_2026-12-14.patch",
+    "check": "git archive main SHA + git apply --check --whitespace=error, apply, reverse check, compare 8 affected files to checkout (identical). Use instead of the older patch on this SHA.",
+    "commands": [
+      [
+        "node tools/unit.test.js",
+        0,
+        453
+      ],
+      [
+        "node tools/p0-deposit.test.js",
+        0,
+        11
+      ],
+      [
+        "node --test tools/sepay-handler.test.js",
+        0,
+        19
+      ]
+    ],
+    "time": "2026-12-14T08:47:56.267367+00:00",
+    "test_provider": "fake Vercel Blob + signed SePay fixture"
+  },
+  "browser": {
+    "Chốt Việc": {
+      "source": {
+        "root": "~/Dev/TUDONGHOA/IAI Chốt Việc",
+        "repo": "https://github.com/tranhatam-collab/iai-chot-viec.git",
+        "branch": "rc/unified-2026-12-11",
+        "head": "e23ad8d6a93e66f9816350b765c3f8fcf290daf4",
+        "working_tree": [
+          "M tests/e2e/auth-cl2.e2e.mjs",
+          " M tests/e2e/local-server.mjs"
+        ]
+      },
+      "env": "Chrome headless temporary profile, local git archive, test broker + payments, no production accounts. Chốt Việc includes local test-only patch.",
+      "cmd": "node --test --test-concurrency=1 tests/e2e/auth-cl2.e2e.mjs tests/e2e/chot-viec.e2e.mjs tests/e2e/auth-timeout-local.test.mjs",
+      "exit": 0,
+      "checked_at": "2026-12-14T08:46:48.294959+00:00",
+      "stats": {
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "tests": [
+        "AUTH-E2E-01 đăng ký qua giao diện, nhận mã khôi phục; đăng ký lại cùng email trả y hệt email mới",
+        "AUTH-E2E-02 Bộ 12 biểu mẫu: mua và thanh toán thử, tải ZIP từ màn Đơn mua, 13 tệp, ghi KIT_SHA",
+        "AUTH-E2E-03 quên mật khẩu bằng thư: email lạ và email thật cùng một thông báo, đúng một thư; đặt lại thu hồi mọi phiên, liên kết cũ không dùng lại được",
+        "AUTH-E2E-04 đăng xuất bằng nút: không còn người dùng, không tải được bộ biểu mẫu; đăng nhập lại để Chrome giữ phiên sang pha B",
+        "AUTH-E2E-05 phiên bền qua khởi động lại máy chủ",
+        "AUTH-E2E-06 Google lần đầu cho người mới",
+        "AUTH-E2E-07 Google lần hai không tạo người dùng mới: cùng userId, tải lại vẫn đăng nhập, đăng xuất thì đóng",
+        "AUTH-E2E-08 lỗi nhà cung cấp, đóng khi lỗi: hub hỏng ở /token thì báo \"Chưa xác minh được đăng nhập Google\" và không có phiên",
+        "AUTH-E2E-09 tài khoản cũ đã mua: Google trùng email KHÔNG tự gộp; chứng minh bằng mật khẩu rồi mới liên kết, đơn và quyền tải nguyên vẹn",
+        "AUTH-E2E-10 người khác không có quyền: G1 không xem được đơn của tài khoản cũ và không tải được bộ biểu mẫu",
+        "AUTH-E2E-11 đếm người dùng trong D1 khi máy chủ tắt; hoàn tiền thì Google vào đúng tài khoản nhưng không tải được",
+        "AUTH-E2E-12 phiên hết hạn thì đóng; trả đơn về paid và Google OLD khôi phục đúng quyền tải",
+        "AUTH-E2E-13 đóng khi lỗi trên workerd thật: không có MAILER và không có AUTH_BROKER_ENABLED",
+        "AUTH-E2E-14 cả bộ: không lỗi console không chủ ý; ghi tóm tắt bằng chứng",
+        "Chrome fixture without an auth broker serves the disabled sign-in state",
+        "CV-E2E-01 trang giới thiệu: tên và giá trên thẻ, trong dữ liệu có cấu trúc và ở máy chủ là một; mặc định không cho lập chỉ mục",
+        "CV-E2E-02 xưởng: gõ rồi tải lại trang, nháp còn nguyên; tham số view chọn đúng màn hình; không lỗi hydration",
+        "CV-E2E-03 đăng ký tài khoản thử qua giao diện, nhận mã khôi phục, lưu hồ sơ lên máy chủ",
+        "CV-E2E-04 ZIP mẫu tải từ xưởng: đủ tệp, đúng CRC, mang nhãn dùng thử và đúng dữ liệu đã nhập",
+        "CV-E2E-05 Hồ sơ một việc: mua cho đúng hồ sơ đã lưu, tải bản đầy đủ không còn nhãn mẫu; tài khoản khác không tải được",
+        "CV-E2E-06 Bộ 12 biểu mẫu: mua từ xưởng, thanh toán thử, tải ZIP từ màn hình đơn mua và kiểm từng tệp",
+        "CV-E2E-07 gói Xưởng cá nhân: bấm nút ở trang giới thiệu, bấm hai lần chỉ một đơn; sai tiền không mở quyền; đúng thì trang tự chuyển; gửi lặp an toàn",
+        "CV-E2E-08 gói Xưởng nâng cao và danh sách đơn: bốn gói, bốn đơn đã xác minh; đăng xuất thì dữ liệu riêng đóng lại"
+      ],
+      "regression": "Original 21/22. Polling change discarded after 22/23 incl added fixture. Wrangler proxy returned text error in 7/90 diagnostic requests. Direct Miniflare/workerd on built modules, same D1 path and localhost, 90/90 JSON 503 reset_email_disabled, 23/23 browser checks. Test harness change only. No automatic retry of POST. Uses Miniflare 4.20260515.0 installed with Wrangler 4.92.0."
+    },
+    "Bàn Giao": {
+      "source": {
+        "root": "~/Dev/TUDONGHOA/IAI Bàn Giao",
+        "repo": "https://github.com/tranhatam-collab/iai-ban-giao.git",
+        "branch": "rc/unified-2026-12-11",
+        "head": "59c55183ca938570c92934fddce169a3fee6af10",
+        "working_tree": []
+      },
+      "env": "Chrome headless temporary profile, local git archive, test broker + payments, no production accounts. Chốt Việc includes local test-only patch.",
+      "cmd": "node --test --test-concurrency=1 tests/e2e/auth.e2e.mjs tests/e2e/ban-giao.e2e.mjs",
+      "exit": 0,
+      "checked_at": "2026-12-14T08:37:19.906033+00:00",
+      "stats": {
+        "tests": 21,
+        "pass": 21,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "tests": [
+        "AUTH-E2E-01 giao diện đăng nhập: có nút Google",
+        "AUTH-E2E-02 đăng ký mới: nhận mã phục hồi; cookie phiên HttpOnly, không đọc được từ JavaScript",
+        "AUTH-E2E-03 tải lại vẫn đăng nhập; đăng xuất thì tải lại vẫn đăng xuất; cookie cũ không dùng lại được",
+        "AUTH-E2E-04 Google lần đầu tạo đúng một hồ sơ; lần hai vào đúng hồ sơ đó, không tạo thêm",
+        "AUTH-E2E-05 phiên hết hạn: máy chủ từ chối, giao diện về trạng thái chưa đăng nhập",
+        "AUTH-E2E-06 nhà cung cấp lỗi thì đóng cửa; callback giả không tạo phiên",
+        "AUTH-E2E-07 đặt lại mật khẩu qua email: thông báo chung, token một lần, replay và token hết hạn bị từ chối",
+        "AUTH-E2E-08 người mua: tạo dự án, mua hồ sơ lẻ, xác nhận thanh toán thử, tải tệp",
+        "AUTH-E2E-09 Google trùng email người mua: KHÔNG tự gộp, không phiên, không hồ sơ mới",
+        "AUTH-E2E-10 liên kết bằng bằng chứng quyền",
+        "AUTH-E2E-11 người khác",
+        "AUTH-E2E-12 khởi động lại máy chủ: phiên còn",
+        "AUTH-E2E-13 điện thoại 390px: hộp quên mật khẩu không tràn ngang",
+        "BG-E2E-01 trang giới thiệu: giá trong dữ liệu có cấu trúc khớp danh mục đang bán; mặc định không cho lập chỉ mục",
+        "BG-E2E-02 chưa đăng nhập: tạo hồ sơ mẫu, tải ZIP mẫu và kiểm từng tệp trong ZIP",
+        "BG-E2E-03 đăng ký tài khoản thử, lưu dự án; chưa mua thì không tải được bộ đầy đủ",
+        "BG-E2E-04 tải lại trang: phiên còn, dự án đã lưu còn trong danh sách và mở lại được",
+        "BG-E2E-05 gói Hồ sơ lẻ: bấm hai lần chỉ một đơn; sai số tiền không mở quyền; đúng thì mở; gửi lặp không cộng đôi; ZIP tải về đầy đủ",
+        "BG-E2E-06 quyền theo tài khoản: người khác và khách chưa đăng nhập không tải được dự án đã mua",
+        "BG-E2E-07 gói Solo và Studio: thanh toán thử xong thì hạn mức tài khoản đổi đúng",
+        "BG-E2E-08 biểu mẫu yêu cầu: sửa dự án đã lưu rồi tải lại thì còn nguyên, lưu lại không sinh dự án trùng; đăng xuất xóa nháp; khách chưa đăng nhập cũng được giữ nội dung"
+      ]
+    },
+    "Gói Việc": {
+      "source": {
+        "root": "~/Dev/TUDONGHOA/IAI Gói Việc",
+        "repo": "https://github.com/tranhatam-collab/iai-goi-viec.git",
+        "branch": "rc/unified-2026-12-11",
+        "head": "1a6b74457d03dea78673150377ee83d2baea77f7",
+        "working_tree": []
+      },
+      "env": "Chrome headless temporary profile, local git archive, test broker + payments, no production accounts. Chốt Việc includes local test-only patch.",
+      "cmd": "node --test --test-concurrency=1 tests/e2e/auth.e2e.mjs tests/e2e/goi-viec.e2e.mjs",
+      "exit": 0,
+      "checked_at": "2026-12-14T08:36:57.944903+00:00",
+      "stats": {
+        "tests": 21,
+        "pass": 21,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "tests": [
+        "AE-01 đăng ký bằng email/mật khẩu, đăng xuất, đăng nhập lại, tải lại trang còn đăng nhập; cookie phiên đúng thuộc tính",
+        "AE-02 Google lần đầu tạo đúng một hồ sơ; đăng xuất; Google lần hai không tạo hồ sơ mới; tải lại; hủy ở đầu mối",
+        "AE-03 phiên hết hạn ở máy chủ: tải lại thì về trang đăng nhập; chu kỳ định kỳ dọn phiên",
+        "AE-04 đặt lại mật khẩu: yêu cầu → thư → liên kết fragment → mật khẩu mới; phiên cũ bị thu hồi; dùng lại liên kết thất bại",
+        "AE-04b liên kết đặt lại mở trên tab ĐANG MỞ app.html",
+        "AE-04c token đặt lại HẾT HẠN: mở liên kết thì bị từ chối bằng lỗi chung, mật khẩu không đổi",
+        "AE-07 nhà cung cấp lỗi → ĐÓNG CỬA: chữ ký sai, alg none, token hết hạn, sai audience, đầu mối 500 — trang báo lỗi, không phiên, không hồ sơ",
+        "AE-05 buyer cũ: Google cùng email KHÔNG tự gộp → chứng minh quyền → vào tài khoản cũ → thư viện → tải HTML đúng byte và đúng mã băm",
+        "AE-06 thiết bị đang đăng nhập: danh sách, đăng xuất một thiết bị, đăng xuất mọi thiết bị",
+        "E2E-01 đăng ký tài khoản thử và vào không gian làm việc",
+        "E2E-02 form tạo công việc: gõ, tải lại trang, nội dung còn nguyên; bỏ nháp; lưu thì xóa nháp",
+        "E2E-03 checklist ghi nhận: tích và ghi chú còn nguyên sau khi tải lại; lưu lên máy chủ; tải hồ sơ công việc",
+        "E2E-04 gói Thư viện: chưa mua thì bị chặn; mua mô phỏng, bấm hai lần chỉ ra một đơn; tệp tải về đúng từng byte",
+        "E2E-05 gói Hồ sơ cá nhân hóa: nháp form mua còn sau tải lại; tệp tải về mang đúng dữ liệu đã nhập",
+        "E2E-06 gói Pro: mua mô phỏng thì hạn mức lên 100; tên và giá ở ứng dụng lấy đúng từ danh mục",
+        "E2E-07 đăng xuất xóa mọi nháp trên máy",
+        "E2E-08 tệp Thư viện ĐÃ TẢI VỀ, mở bằng file://: gõ, chọn checklist, tải lại, dữ liệu còn nguyên",
+        "E2E-09 tệp Thư viện: nhiều lượt, xuất tệp, xóa, nhập lại, lượt mẫu",
+        "E2E-10 tệp Thư viện khi in: ẩn thanh công cụ, ô kiểm in đúng trạng thái, không in chữ gợi ý",
+        "E2E-11 tệp Thư viện: hai cửa sổ không ghi đè nhau; bộ nhớ bị chặn thì báo rõ, không báo đã lưu",
+        "E2E-12 trang mẫu công khai: hồ sơ điền đủ; phần Thử ngay lưu và khôi phục; không lỗi CSP"
+      ]
+    }
+  },
+  "log_hashes_only": {
+    "redrefund.log": {
+      "sha256": "0fcc0ac2167c809d2749b7eb91a427de43fd4e4b436dd6b1ac50e93af15d05ee",
+      "completed": "2026-12-14T08:27:44.739630+00:00"
+    },
+    "greenrefund.log": {
+      "sha256": "0af4dfa265f528ce28a2b6a0e3e4c825b9293de24535eee10a43439b394c7f70",
+      "completed": "2026-12-14T08:31:53.672342+00:00"
+    },
+    "netfullr.log": {
+      "sha256": "6f3f4f5e002231e83f74157e3d2677de03df5f867390a0f2545c993ad9a3bffa",
+      "completed": "2026-12-14T08:34:35.768766+00:00"
+    },
+    "fixtures/net-503red.log": {
+      "sha256": "c2b8a2020884ba72ce0265884038317c03986541125ea70f80f4aee68c4d6011",
+      "completed": "2026-12-14T08:33:18.373139+00:00"
+    },
+    "verified2.log": {
+      "sha256": "1dd81a4666417e3bedef20d6953cda886afedf7a2e804c3c8524e081cb7e71c8",
+      "completed": "2026-12-14T08:38:11.374989+00:00"
+    },
+    "gv.e2e.log": {
+      "sha256": "3940fd6821aa4cfa2e4264afe62c1421949a93114ef9f51a263f128aeb1b8c99",
+      "completed": "2026-12-14T08:36:57.944903+00:00"
+    },
+    "bg.e2e.log": {
+      "sha256": "4e65ebd53c1c1c67f2a7aa89b0c8ad2ac0cc6c47e8af8a1285cc46f6e0800792",
+      "completed": "2026-12-14T08:37:19.906033+00:00"
+    },
+    "cv.e2e.log": {
+      "sha256": "a06e57fd5847c73f0fb9208840c47bf2ea397d661d94dbd1f1cce1559ca64fab",
+      "completed": "2026-12-14T08:39:28.991479+00:00"
+    },
+    "cvgreen.log": {
+      "sha256": "e664cc58d48dfe48438bf708d403c2d52b179796e61e58bdf103e2d077b989c2",
+      "completed": "2026-12-14T08:42:54.294363+00:00"
+    },
+    "compared.log": {
+      "sha256": "4b005287ca222affe043220f99956c3a5c6012b9ea86bd5ecc686a63456ddec6",
+      "completed": "2026-12-14T08:42:28.620801+00:00"
+    },
+    "direct3.log": {
+      "sha256": "faf1df2034f82a7462a786c2f5e60401b0012be02b6c821025ffe879517648d7",
+      "completed": "2026-12-14T08:44:54.020859+00:00"
+    },
+    "cvfinal.log": {
+      "sha256": "ee69440d027dec80b39e46804b4a04d1d251d05e58d79e0ba4c2d449ffeec060",
+      "completed": "2026-12-14T08:46:48.294959+00:00"
+    },
+    "ccmainverify.log": {
+      "sha256": "82cd1d5a8d8bad9da7dffdb5b1b597e382b60f18afa6fe81a91a517ea7823ab9",
+      "completed": "2026-12-14T08:47:56.267367+00:00"
+    }
+  }
+}

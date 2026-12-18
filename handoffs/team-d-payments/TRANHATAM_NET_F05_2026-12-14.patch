@@ -1,0 +1,295 @@
+diff --git a/apps/api/src/providers/pay-iai-one.ts b/apps/api/src/providers/pay-iai-one.ts
+index e937166..914a7e7 100644
+--- a/apps/api/src/providers/pay-iai-one.ts
++++ b/apps/api/src/providers/pay-iai-one.ts
+@@ -100,27 +100,43 @@ export function payIaiOneProvider(env: Env, fetchImpl: FetchLike = fetch): Payme
+     },
+ 
+     async getStatus(orderId, sessionKey) {
+-      let key = sessionKey ?? null;
+-      let providerRef: string | null = null;
+-      const order = await env.DB.prepare("SELECT provider_ref, payment_session_key FROM orders WHERE id = ?")
++      // Khi đã thu, orders.provider_ref có thể là tham chiếu ngân hàng.
++      // Mã phía cổng nằm ở phiên tương ứng hoặc trong chỉ dẫn chuyển khoản ban đầu.
++      const order = await env.DB.prepare(
++        `SELECT provider_ref, payment_session_key, status,
++                CASE WHEN json_valid(instructions) THEN json_extract(instructions, '$.transferNote') END AS transfer_note
++         FROM orders WHERE id = ?`,
++      )
+         .bind(orderId)
+-        .first<{ provider_ref: string | null; payment_session_key: string | null }>();
+-      if (!key) {
+-        key = order?.payment_session_key ?? orderId;
+-        providerRef = order?.provider_ref ?? null;
+-      } else if (order?.payment_session_key === key) {
+-        providerRef = order.provider_ref;
+-      } else {
++        .first<{ provider_ref: string | null; payment_session_key: string | null; status: string; transfer_note: unknown }>();
++      const currentKey = order?.payment_session_key ?? orderId;
++      const key = sessionKey ?? currentKey;
++      const settled = order?.status === "paid" || order?.status === "refunded";
++      let providerOrderId: string | null = null;
++      if (sessionKey || (settled && key !== orderId)) {
+         const session = await env.DB.prepare("SELECT provider_ref FROM order_payment_sessions WHERE order_id = ? AND session_key = ?")
+           .bind(orderId, key)
+           .first<{ provider_ref: string | null }>();
+-        providerRef = session?.provider_ref ?? null;
++        providerOrderId = session?.provider_ref ?? null;
+       }
++      if (!providerOrderId && order && key === currentKey) {
++        if (!settled) providerOrderId = order.provider_ref;
++        else if (typeof order.transfer_note === "string" && /^PIO[A-Z0-9]{8}$/.test(order.transfer_note)) {
++          providerOrderId = order.transfer_note;
++        }
++      }
++      // Thiếu mã cũ thì chỉ tra bằng tenant, site và khóa phiên như hợp đồng K-25.
+       const params = new URLSearchParams({ tenant_code: TENANT, site_code: SITE, internal_order_id: key });
+-      if (providerRef) params.set("provider_order_id", providerRef);
++      if (providerOrderId) params.set("provider_order_id", providerOrderId);
+       const res = await send(`${BASE}/internal/order-status?${params}`, { headers: headers() });
+       if (!res.ok) throw new Error(`pay_iai_one_status_http_${res.status}`);
+       const body = await readJsonObject(res);
++      if (
++        (text(body.internal_order_id) && body.internal_order_id !== key) ||
++        (providerOrderId && text(body.provider_order_id) && body.provider_order_id !== providerOrderId)
++      ) {
++        throw new Error("pay_iai_one_status_order_mismatch");
++      }
+       if (body.paid !== true && text(body.status) !== "paid") return { paid: false };
+ 
+       const out: PaymentCheck = {
+diff --git a/apps/api/src/teams/t1/reconcile.ts b/apps/api/src/teams/t1/reconcile.ts
+index 3c65c1f..bed51d3 100644
+--- a/apps/api/src/teams/t1/reconcile.ts
++++ b/apps/api/src/teams/t1/reconcile.ts
+@@ -67,6 +67,7 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+   let checked = 0;
+   let mismatches = 0;
+   for (const order of orders.results) {
++    let gatewayPaid = false;
+     try {
+       if (order.kind === "renewal" && order.status === "pending" && !order.payment_session_key) {
+         const sessions = await env.DB.prepare("SELECT COUNT(*) AS n FROM order_payment_sessions WHERE order_id = ?")
+@@ -76,9 +77,11 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+         if (!sessions?.n) continue;
+       }
+       const paid = await paidSessionChecks(env, provider, order);
+-      const gatewayPaid = paid.length > 0;
++      gatewayPaid = paid.length > 0;
+       const gatewayAmount = paid.map((p) => p.check.amountVnd).find((a) => a !== undefined) ?? null;
+       const oursPaid = order.status === "paid" || order.status === "refunded";
++      // Tín hiệu đã trả vẫn hữu ích cho trang đơn. Sổ đối soát cần thêm số tiền thực tế.
++      if (oursPaid && gatewayPaid && gatewayAmount === null) throw new Error("gateway_amount_unavailable");
+       let result: ReconcileResult;
+       if (oursPaid === gatewayPaid) {
+         result =
+@@ -92,11 +95,13 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+       )
+         .bind(day, order.id, order.status, gatewayPaid ? 1 : 0, gatewayAmount, result, nowIso())
+         .run();
+-      checked += 1;
+       if (oursPaid) {
+         // Đơn trước khi có sổ cái cũng được ghi dòng thu khi đối soát chạm tới.
+         await recordOrderThu(env, order.id, order.amount, order.paid_at ?? nowIso());
+-        if (result === "match") await markThuReconciled(env, order.id);
++        // Sổ công khai cộng mọi dòng thu đã đối soát. Đơn nội bộ vẫn cần người kiểm tra sổ riêng.
++        if (result === "match" && order.sku !== "test-10k" && order.source !== "admin-test") {
++          await markThuReconciled(env, order.id);
++        }
+       }
+       if (result !== "match") {
+         mismatches += 1;
+@@ -111,14 +116,15 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+     } catch (error) {
+       await env.DB.prepare(
+         `INSERT OR REPLACE INTO reconciliation_rows (day, order_id, our_status, gateway_paid, gateway_amount, result, created_at)
+-         VALUES (?, ?, ?, 0, NULL, 'check_failed', ?)`,
++         VALUES (?, ?, ?, ?, NULL, 'check_failed', ?)`,
+       )
+-        .bind(day, order.id, order.status, nowIso())
++        .bind(day, order.id, order.status, gatewayPaid ? 1 : 0, nowIso())
+         .run();
+-      checked += 1;
+       mismatches += 1;
+       console.error("reconcile_check_failed", order.id, error instanceof Error ? error.message : "unknown");
++      await flagMismatch(env, day, order.id, "check_failed", "Chưa kiểm được giao dịch với cổng. Kiểm tra phiên và tham chiếu trước khi xử lý");
+     }
++    checked += 1;
+   }
+ 
+   await env.DB.prepare(
+diff --git a/tests/t1-doi-soat.test.ts b/tests/t1-doi-soat.test.ts
+index 0e580a4..0051da8 100644
+--- a/tests/t1-doi-soat.test.ts
++++ b/tests/t1-doi-soat.test.ts
+@@ -1,7 +1,7 @@
+ // Phép thử nghiệm thu của thẻ T1-09: đối soát hằng ngày 06:30.
+ import { env } from "cloudflare:workers";
+ import type { CheckoutResult } from "@tht/shared";
+-import { describe, expect, it } from "vitest";
++import { describe, expect, it, vi } from "vitest";
+ import { advanceOrder } from "../apps/api/src/teams/t1/orders";
+ import { isReconcileWindow, reconcileDaily, reconciliationReport, vnDay } from "../apps/api/src/teams/t1/reconcile";
+ import { checkoutBody, count, get, post } from "./helpers";
+@@ -66,6 +66,83 @@ describe("đối soát hằng ngày 06:30 (T1-09)", () => {
+     expect(report.rows.length).toBeGreaterThan(0);
+   });
+ 
++  it("đơn đã hoàn chỉ đối soát dòng thu khi cổng có đủ bằng chứng, giữ trạng thái và dòng hoàn", async () => {
++    const o = await checkout("ds-f05@example.com");
++    const paidAt = new Date().toISOString();
++    const amount = (await one<{ amount: number }>("SELECT amount FROM orders WHERE id=?", o.orderId))!.amount;
++    await run("UPDATE orders SET status='refunded',provider='pay-iai-one',paid_at=?,provider_ref='FT_BANK_TEST',instructions=? WHERE id=?",
++      paidAt, JSON.stringify({ kind: "bank_transfer", transferNote: "PIOABCD2345" }), o.orderId);
++    await run("INSERT INTO ledger_entries (id,week,kind,amount,currency,source,order_id,note,occurred_at,reconciled,created_at) VALUES (?,?, 'hoan',?,'VND','order',?,'',?,0,?)",
++      "hoan:" + o.orderId, "2026-W50", amount, o.orderId, paidAt, paidAt);
++    const liveLike = { ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test" };
++    const calls: string[] = [];
++    vi.stubGlobal("fetch", async (url: string) => {
++      const p = new URL(url).searchParams;
++      if (!url.includes("/internal/order-status")) return Response.json({ payment: { amount } });
++      if (p.get("internal_order_id") !== o.orderId) return Response.json({ paid: false });
++      calls.push(p.get("provider_order_id") ?? "");
++      if (p.get("provider_order_id") !== "PIOABCD2345") return new Response(null, { status: 409 });
++      return Response.json({ paid: true, provider_ref: "FT_BANK_TEST", paid_at: paidAt });
++    });
++    try {
++      const now = new Date(Date.now() + 5 * DAY);
++      await reconcileDaily(liveLike, now);
++      expect((await reconcileDaily(liveLike, now)).skipped).toBe(true);
++    } finally {
++      vi.unstubAllGlobals();
++    }
++    expect(calls).toEqual(["PIOABCD2345"]);
++    expect((await resultOf(o.orderId))?.result).toBe("match");
++    expect((await one<{ status: string }>("SELECT status FROM orders WHERE id=?", o.orderId))?.status).toBe("refunded");
++    expect((await env.DB.prepare("SELECT kind,reconciled FROM ledger_entries WHERE order_id=? ORDER BY kind").bind(o.orderId).all()).results)
++      .toEqual([{kind:"hoan", reconciled:0}, {kind:"thu", reconciled:1}]);
++    expect(await approvalsOf(o.orderId)).toBe(0);
++  });
++
++  it("lỗi cổng lặp hai ngày vào hộp duyệt đúng một lần, không tự xác nhận tiền", async () => {
++    const o = await checkout("ds-409@example.com");
++    vi.stubGlobal("fetch", async () => new Response(null, { status: 409 }));
++    try {
++      for (const d of [6, 7]) {
++        await reconcileDaily({ ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test" }, new Date(Date.now() + d * DAY));
++      }
++    } finally {
++      vi.unstubAllGlobals();
++    }
++    expect((await resultOf(o.orderId))?.result).toBe("check_failed");
++    expect(await approvalsOf(o.orderId)).toBe(1);
++    expect(await count("SELECT COUNT(*) AS n FROM ledger_entries WHERE order_id=?", o.orderId)).toBe(0);
++  });
++
++  it("không xác nhận dòng thu khi cổng báo đã trả nhưng chưa đọc được số tiền", async () => {
++    const o = await checkout("ds-missing@example.com");
++    await post(`/api/mock/pay/${o.orderId}`, {});
++    await advanceOrder(env, o.orderId);
++    vi.stubGlobal("fetch", async (url: string) => {
++      if (!url.includes("/internal/order-status")) return new Response(null, { status: 403 });
++      return Response.json({ paid: new URL(url).searchParams.get("internal_order_id") === o.orderId });
++    });
++    try {
++      await reconcileDaily({ ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test" }, new Date(Date.now() + 8 * DAY));
++    } finally {
++      vi.unstubAllGlobals();
++    }
++    expect(await resultOf(o.orderId)).toMatchObject({ result: "check_failed", gateway_paid: 1 });
++    expect(await approvalsOf(o.orderId)).toBe(1);
++    expect(await count("SELECT COUNT(*) AS n FROM ledger_entries WHERE order_id=? AND reconciled=1", o.orderId)).toBe(0);
++  });
++
++  it("khớp đơn thử với cổng nhưng không tự đưa khoản thử vào doanh thu", async () => {
++    const o = await checkout("ds-test-order@example.com");
++    await post(`/api/mock/pay/${o.orderId}`, {});
++    await advanceOrder(env, o.orderId);
++    await run("UPDATE orders SET sku='test-10k', source='admin-test' WHERE id=?", o.orderId);
++    await reconcileDaily(env, new Date(Date.now() + 9 * DAY));
++    expect((await resultOf(o.orderId))?.result).toBe("match");
++    expect(await count("SELECT COUNT(*) AS n FROM ledger_entries WHERE order_id=? AND kind='thu' AND reconciled=0", o.orderId)).toBe(1);
++    expect(await approvalsOf(o.orderId)).toBe(0);
++  });
++
+   it("cửa sổ 06:30 giờ Việt Nam đúng múi giờ", () => {
+     // 23:30 UTC = 06:30 ngày hôm sau giờ Việt Nam.
+     expect(isReconcileWindow(new Date("2026-12-15T23:30:00Z"))).toBe(true);
+diff --git a/tests/t1-pay-iai-one.test.ts b/tests/t1-pay-iai-one.test.ts
+index 7bee2e8..6f738bc 100644
+--- a/tests/t1-pay-iai-one.test.ts
++++ b/tests/t1-pay-iai-one.test.ts
+@@ -114,6 +114,73 @@ describe("bộ nối pay.iai.one/SePay (T1-01)", () => {
+   });
+ 
+ 
++  it.each(["paid", "refunded"])("đối soát đơn %s bằng mã PIO ban đầu và giữ nguyên tham chiếu ngân hàng", async (status) => {
++    const id = "THTNET-F05-" + status;
++    await seedOrder(id, id);
++    await env.DB.prepare("UPDATE orders SET status=?, provider_ref=?, instructions=? WHERE id=?")
++      .bind(status, "FT_BANK_TEST", JSON.stringify({ kind: "bank_transfer", transferNote: "PIOABCD2345" }), id).run();
++    const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async (url) => {
++      const params = new URL(url).searchParams;
++      if (url.includes("/internal/order-status")) {
++        if (params.get("internal_order_id") !== id || params.get("provider_order_id") !== "PIOABCD2345") {
++          return Response.json({ code: "PROVIDER_ORDER_MISMATCH" }, { status: 409 });
++        }
++        return Response.json({ paid: true, internal_order_id: id, provider_order_id: "PIOABCD2345", provider_ref: "FT_BANK_TEST" });
++      }
++      return Response.json({ payment: { amount: createInput.amountVnd } });
++    });
++    expect(await provider.getStatus(id)).toMatchObject({ paid: true, providerRef: "FT_BANK_TEST", amountVnd: createInput.amountVnd });
++    expect(await env.DB.prepare("SELECT status,provider_ref FROM orders WHERE id=?").bind(id).first())
++      .toMatchObject({ status, provider_ref: "FT_BANK_TEST" });
++  });
++
++  it("đối soát gia hạn dùng đúng mã từng phiên cả khi đã ghi nhận tiền", async () => {
++    const id = "THTNET-RENEW-TEST";
++    await seedOrder(id, "session-2");
++    await env.DB.prepare("UPDATE orders SET status='paid', provider_ref='FT_BANK_TEST' WHERE id=?").bind(id).run();
++    for (const n of [1, 2]) {
++      await env.DB.prepare("INSERT INTO order_payment_sessions (order_id,session_key,provider_ref,created_at) VALUES (?,?,?,?)")
++        .bind(id, "session-" + n, "order-" + n, new Date().toISOString()).run();
++    }
++    const seen: string[][] = [];
++    const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async (url) => {
++      const p = new URL(url).searchParams;
++      seen.push([p.get("internal_order_id")!, p.get("provider_order_id")!]);
++      return Response.json({ paid: false });
++    });
++    await provider.getStatus(id, "session-1");
++    await provider.getStatus(id, "session-2");
++    expect(seen).toEqual([["session-1", "order-1"], ["session-2", "order-2"]]);
++  });
++
++  it("không truyền nội dung tự do hay tham chiếu ngân hàng nếu thiếu mã PIO cũ, không tự thử lại khi cổng từ chối", async () => {
++    const id = "THTNET-LEGACY-TEST";
++    await seedOrder(id);
++    await env.DB.prepare("UPDATE orders SET status='refunded', provider_ref='FT_BANK_TEST', instructions=? WHERE id=?")
++      .bind(JSON.stringify({ transferNote: "nội dung tự do" }), id).run();
++    const urls: string[] = [];
++    const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async (url) => {
++      urls.push(url);
++      return new Response(null, { status: 409 });
++    });
++    await expect(provider.getStatus(id)).rejects.toThrow("pay_iai_one_status_http_409");
++    expect(urls).toHaveLength(1);
++    expect(new URL(urls[0]).searchParams.has("provider_order_id")).toBe(false);
++    expect(new URL(urls[0]).searchParams.get("internal_order_id")).toBe(id);
++  });
++
++  it.each([["provider_order_id", "PIOZZZZ2222"], ["internal_order_id", "THTNET-OTHER"]])(
++    "từ chối phản hồi đã trả khi %s khác phiên yêu cầu",
++    async (field, value) => {
++      const id = "THTNET-BOUND-" + field;
++      await seedOrder(id, id);
++      const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async () =>
++        Response.json({ paid: true, internal_order_id: id, provider_order_id: "po_1", [field]: value }),
++      );
++      await expect(provider.getStatus(id)).rejects.toThrow("pay_iai_one_status_order_mismatch");
++    },
++  );
++
+   it("hỏi trạng thái bằng internal_order_id của phiên hiện tại, không dùng mã đơn gốc", async () => {
+     const sessionKey = "THTNET-TEST0004-SABC123";
+     await seedOrder("THTNET-TEST0004", sessionKey);

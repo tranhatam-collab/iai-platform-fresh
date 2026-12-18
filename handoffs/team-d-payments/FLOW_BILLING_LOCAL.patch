@@ -1,0 +1,130 @@
+diff --git a/app/settings/index.html b/app/settings/index.html
+index 6d5f814..bebecb6 100644
+--- a/app/settings/index.html
++++ b/app/settings/index.html
+@@ -90,11 +90,11 @@
+       flex: 1; padding: 10px; border-radius: 10px;
+       border: 1px solid var(--line);
+       background: rgba(255,255,255,.04);
+-      text-align: center; font-size: 13px; cursor: pointer;
++      color: inherit; text-align: center; font-size: 13px; cursor: pointer;
+       transition: all .15s;
+     }
+     .lang-opt:hover { border-color: rgba(127,211,255,.3); }
+-    .lang-opt.active { border-color: var(--accent, #7fd3ff); background: rgba(127,211,255,.1); color: var(--accent, #7fd3ff); font-weight: 600; }
++    .lang-opt[aria-pressed="true"] { border-color: var(--accent, #7fd3ff); background: rgba(127,211,255,.1); color: var(--accent, #7fd3ff); font-weight: 600; }
+ 
+     /* ── Connection status ── */
+     .conn-status {
+@@ -181,6 +181,7 @@
+               <a href="#api-config" class="active">🔌 API</a>
+               <a href="#language">🌐 Ngôn ngữ</a>
+               <a href="#workspace">⚙️ Workspace</a>
++              <a href="#billing" data-i18n="billing" data-text-vi="Thanh toán" data-text-en="Billing">Thanh toán</a>
+               <a href="#local-data">💾 Dữ liệu local</a>
+               <a href="#about">ℹ️ Về nền tảng</a>
+               <a href="#danger" style="color:#ef4444;margin-top:8px;">⚠️ Danger zone</a>
+@@ -240,12 +241,12 @@
+                   <div class="field">
+                     <label>Ngôn ngữ hiển thị</label>
+                     <div class="lang-toggle">
+-                      <div class="lang-opt active" data-lang="vi" id="lang-vi">
++                      <button type="button" class="lang-opt" aria-pressed="true" data-set-lang="vi" id="lang-vi">
+                         🇻🇳 Tiếng Việt
+-                      </div>
+-                      <div class="lang-opt" data-lang="en" id="lang-en">
++                      </button>
++                      <button type="button" class="lang-opt" aria-pressed="false" data-set-lang="en" id="lang-en">
+                         🇬🇧 English
+-                      </div>
++                      </button>
+                     </div>
+                     <span class="field-hint">Thay đổi ngôn ngữ giao diện. Tên kỹ thuật (node, API) vẫn giữ tiếng Anh.</span>
+                   </div>
+@@ -290,6 +291,20 @@
+                 </div>
+               </div>
+ 
++              <section class="settings-card" id="billing" aria-labelledby="billing-title">
++                <div class="settings-card-header">
++                  <h2 id="billing-title" data-text-vi="Thanh toán" data-text-en="Billing">Thanh toán</h2>
++                </div>
++                <div class="settings-card-body">
++                  <p data-text-vi="IAI Flow chưa mở thanh toán bằng VND qua SePay. Bạn có thể tiếp tục dùng thử mà không cần chuyển khoản." data-text-en="VND payments through SePay are not open on IAI Flow. You can continue your trial without making a bank transfer.">IAI Flow chưa mở thanh toán bằng VND qua SePay. Bạn có thể tiếp tục dùng thử mà không cần chuyển khoản.</p>
++                  <div class="hero-actions">
++                    <a class="btn" href="/terms/#billing" data-text-vi="Điều kiện thanh toán" data-text-en="Payment terms">Điều kiện thanh toán</a>
++                    <a class="btn" href="/privacy/" data-i18n="privacy" data-text-vi="Quyền riêng tư" data-text-en="Privacy">Quyền riêng tư</a>
++                    <a class="btn" href="/support/" data-i18n="support" data-text-vi="Hỗ trợ" data-text-en="Support">Hỗ trợ</a>
++                  </div>
++                </div>
++              </section>
++
+               <!-- Local Data -->
+               <div class="settings-card" id="local-data">
+                 <div class="settings-card-header">
+@@ -454,17 +469,18 @@
+     document.getElementById("check-health-btn").addEventListener("click", testConnection);
+ 
+     // ── Language toggle ────────────────────────────────────────────────────
+-    const stored = localStorage.getItem("iai_language") || "vi";
+-    function setLang(lang) {
+-      localStorage.setItem("iai_language", lang);
+-      document.getElementById("lang-vi").classList.toggle("active", lang === "vi");
+-      document.getElementById("lang-en").classList.toggle("active", lang === "en");
+-      showToast(`Đã chuyển sang ${lang === "vi" ? "Tiếng Việt" : "English"}`, "success");
++    const previousLanguage = localStorage.getItem("iai_language");
++    if (!localStorage.getItem("iai-flow-lang") && ["vi", "en"].includes(previousLanguage)) {
++      localStorage.setItem("iai-flow-lang", previousLanguage);
+     }
+-    setLang(stored);
+-
+-    document.querySelectorAll(".lang-opt").forEach(btn => {
+-      btn.addEventListener("click", () => setLang(btn.dataset.lang));
++    function syncSettingsLanguage() {
++      localStorage.setItem("iai_language", document.documentElement.lang);
++      updateDataInfo();
++    }
++    document.addEventListener("DOMContentLoaded", syncSettingsLanguage);
++    document.addEventListener("iai:language-changed", () => {
++      syncSettingsLanguage();
++      showToast(document.documentElement.lang === "vi" ? "Đã chuyển sang Tiếng Việt" : "Switched to English", "success");
+     });
+ 
+     // ── Workspace settings ─────────────────────────────────────────────────
+@@ -528,7 +544,7 @@
+       if (!confirm("Xóa TOÀN BỘ dữ liệu local? Bao gồm workflow đã lưu, settings và language preference.")) return;
+       ["iai_flow_builder_state", "iai_flow_settings", "iai_language"].forEach(k => localStorage.removeItem(k));
+       updateDataInfo();
+-      setLang("vi");
++      document.getElementById("lang-vi").click();
+       showToast("✓ Đã xóa toàn bộ dữ liệu local", "success");
+     });
+ 
+diff --git a/index.html b/index.html
+index c1cd6eb..4f8105b 100644
+--- a/index.html
++++ b/index.html
+@@ -1334,6 +1334,7 @@
+             <a href="/docs/">Docs</a>
+             <a href="/nodes/">Nodes</a>
+             <a href="/developers/">Developers</a>
++            <a href="/app/settings/#billing" data-i18n="billing" data-text-vi="Thanh toán" data-text-en="Billing">Thanh toán</a>
+           </div>
+         </div>
+ 
+diff --git a/terms/index.html b/terms/index.html
+index d04aafd..3e9c3e9 100644
+--- a/terms/index.html
++++ b/terms/index.html
+@@ -39,6 +39,11 @@
+               <li>Execution log, API request metadata và support ticket có thể được lưu để audit và debug.</li>
+               <li>Member/API access chỉ có hiệu lực khi session và quyền truy cập được xác thực trên production.</li>
+             </ul>
++            <section id="billing" aria-labelledby="billing-title">
++              <h2 id="billing-title" data-text-vi="Điều kiện thanh toán" data-text-en="Payment terms">Điều kiện thanh toán</h2>
++              <p data-text-vi="Đăng ký dùng thử IAI Flow không phát sinh nghĩa vụ thanh toán. Trang này chưa nhận đặt mua gói trả phí." data-text-en="Signing up for an IAI Flow trial creates no payment obligation. Paid plans are not available to order here yet.">Đăng ký dùng thử IAI Flow không phát sinh nghĩa vụ thanh toán. Trang này chưa nhận đặt mua gói trả phí.</p>
++              <p data-text-vi="Khi có gói trả phí, bạn sẽ được xem tên bên bán, tổng giá và đơn vị tiền tệ, thời hạn sử dụng, cách cấp quyền, điều kiện hủy hoặc hoàn tiền và nơi gửi khiếu nại trước khi xác nhận mua." data-text-en="When paid plans become available, you will see the seller, total price and currency, access period, delivery method, cancellation or refund terms, and how to raise a complaint before confirming a purchase.">Khi có gói trả phí, bạn sẽ được xem tên bên bán, tổng giá và đơn vị tiền tệ, thời hạn sử dụng, cách cấp quyền, điều kiện hủy hoặc hoàn tiền và nơi gửi khiếu nại trước khi xác nhận mua.</p>
++            </section>
+             <div class="hero-actions">
+               <a class="btn btn-primary" href="/privacy/">Privacy</a>
+               <a class="btn" href="/support/">Support</a>

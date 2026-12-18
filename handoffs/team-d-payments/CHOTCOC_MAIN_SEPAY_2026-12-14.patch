@@ -1,0 +1,481 @@
+diff --git a/api/_lib/sepay.js b/api/_lib/sepay.js
+index dadc2f6..d8b08a4 100644
+--- a/api/_lib/sepay.js
++++ b/api/_lib/sepay.js
+@@ -39,23 +39,24 @@ function verifySepaySignature(rawBody, headers, secret) {
+ 
+ /** Trích mã báo giá từ content / code SePay (COC BG… hoặc BG…). */
+-function extractQuoteCode(payload) {
+-  const chunks = [];
+-  if (payload && payload.code) chunks.push(String(payload.code));
+-  if (payload && payload.content) chunks.push(String(payload.content));
+-  if (payload && payload.description) chunks.push(String(payload.description));
+-  const blob = chunks.join(' ').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+-  function withHyphen(code) {
+-    if (!code) return null;
+-    if (code.indexOf('-') >= 0) return code;
+-    if (/^BG[0-9A-Z]{8}$/.test(code)) return code.slice(0, 8) + '-' + code.slice(8);
+-    return code;
++function identifyPayment(payload) {
++  const codes = new Set();
++  let foreign = false;
++  for (const field of [payload.code, payload.content, payload.description]) {
++    if (typeof field !== 'string') continue;
++    const text = field.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
++    if (/(?:^|[^A-Z0-9])PIO[A-Z0-9]{8}(?![A-Z0-9])/.test(text)) foreign = true;
++    // Preserve legacy COC, spaced and compact codes. Do not match BG + 16.
++    for (const m of text.matchAll(/(?:^|[^A-Z0-9])(?:COC\s*)?(BG[A-Z0-9]{6})[-\s]?([A-Z0-9]{2})(?![A-Z0-9])/g)) {
++      codes.add(m[1] + '-' + m[2]);
++    }
+   }
+-  let m = blob.match(/\bCOC\s*(BG[0-9A-Z]{6}-?[0-9A-Z]{2})\b/);
+-  if (m) return withHyphen(m[1]);
+-  m = blob.match(/\b(BG[0-9A-Z]{6}-[0-9A-Z]{2})\b/);
+-  if (m) return m[1];
+-  m = blob.match(/\b(BG[0-9A-Z]{8})\b/);
+-  if (m) return withHyphen(m[1]);
+-  return null;
++  return {
++    otherSite: foreign && !codes.size,
++    code: !foreign && codes.size === 1 ? codes.values().next().value : null
++  };
++}
++
++function extractQuoteCode(payload) {
++  return identifyPayment(payload).code;
+ }
+ 
+@@ -73,3 +74,3 @@ function readRawBody(req) {
+ }
+ 
+-module.exports = { verifySepaySignature, extractQuoteCode, readRawBody, timingSafeEqualStr };
++module.exports = { identifyPayment, verifySepaySignature, extractQuoteCode, readRawBody, timingSafeEqualStr };
+diff --git a/api/_lib/store.js b/api/_lib/store.js
+index 5a4d884..037512d 100644
+--- a/api/_lib/store.js
++++ b/api/_lib/store.js
+@@ -7,5 +7,6 @@
+ 
+ const { put, get } = require('@vercel/blob');
+-const { extractQuoteCode } = require('./sepay');
++const { isDeepStrictEqual } = require('node:util');
++const { identifyPayment } = require('./sepay');
+ const { COMPANY_BANK, isCompanyAccount } = require('./company');
+ const crypto = require('crypto');
+@@ -42,26 +43,33 @@ async function streamToString(stream) {
+ }
+ 
+-async function readJson(pathname) {
++async function readVersion(pathname) {
+   assertBlobConfig();
+   const res = await get(pathname, { access: 'private', useCache: false });
+-  if (!res || !res.stream) return null;
+-  const text = await streamToString(res.stream);
+-  if (!text) return null;
+-  try {
+-    return JSON.parse(text);
+-  } catch (_) {
+-    return null;
+-  }
++  if (!res) return null;
++  // Corrupt records or missing metadata must never be treated as new orders.
++  if (!res.stream || !res.blob || !res.blob.etag) throw new Error('Invalid Blob response');
++  return { data: JSON.parse(await streamToString(res.stream)), etag: res.blob.etag };
++}
++
++async function readJson(pathname) {
++  const record = await readVersion(pathname);
++  return record ? record.data : null;
+ }
+ 
+-async function writeJson(pathname, data) {
++async function writeJson(pathname, data, etag) {
+   assertBlobConfig();
+-  await put(pathname, JSON.stringify(data), {
+-    access: 'private',
+-    contentType: 'application/json; charset=utf-8',
+-    addRandomSuffix: false,
+-    allowOverwrite: true
+-  });
+-  return data;
++  try {
++    return await put(pathname, JSON.stringify(data), {
++      access: 'private',
++      contentType: 'application/json; charset=utf-8',
++      addRandomSuffix: false,
++      allowOverwrite: Boolean(etag),
++      ...(etag ? { ifMatch: etag } : {})
++    });
++  } catch (error) {
++    const winner = await readVersion(pathname);
++    if (!winner || winner.etag === etag) throw error;
++    throw Object.assign(new Error('Concurrent write'), {code:'VERSION_CONFLICT'});
++  }
+ }
+ 
+@@ -72,5 +80,6 @@ async function getQuoteByCode(code) {
+ async function upsertQuote(row) {
+   const code = String(row.code).toUpperCase();
+-  const existing = await getQuoteByCode(code);
++  const current = await readVersion(quotePath(code));
++  const existing = current && current.data;
+   const now = new Date().toISOString();
+   if (existing && existing.status === 'paid') {
+@@ -94,5 +103,5 @@ async function upsertQuote(row) {
+     updated_at: now
+   });
+-  await writeJson(quotePath(code), next);
++  await writeJson(quotePath(code), next, current && current.etag);
+   return next;
+ }
+@@ -114,61 +123,88 @@ async function insertPayment(payment) {
+ }
+ 
+-/**
+- * Áp giao dịch SePay vào quote (logic cũ của RPC apply_sepay_payment).
+- */
++function positiveInteger(value) {
++  if (typeof value === 'string' && /^[1-9]\d*$/.test(value)) value = Number(value);
++  return Number.isSafeInteger(value) && value > 0 ? value : 0;
++}
++
++function withinValidity(time, until) {
++  if (typeof time !== 'string' || !/^\d{4}-\d\d-\d\d [0-2]\d:[0-5]\d:[0-5]\d$/.test(time)) return false;
++  const iso = time.replace(' ', 'T') + '.000Z';
++  if (!Number.isFinite(Date.parse(iso)) || new Date(iso).toISOString() !== iso) return false;
++  if (until == null) return true;
++  return typeof until === 'string' && /^\d{4}-\d\d-\d\d$/.test(until)
++    && Number.isFinite(Date.parse(until)) && new Date(until).toISOString().slice(0,10) === until
++    && time.slice(0,10) <= until;
++}
++
++// The receipt claims the event before changing any quote. ETags serialize writers.
++// A retry can finish a claim after the quote changed but before the final receipt write.
+ async function applySepayPayment(payload) {
+-  if (!payload || payload.id == null) {
+-    const err = new Error('missing id');
+-    err.status = 400;
+-    throw err;
++  // A competing invocation may win each of the three writes independently:
++  // claim, quote update, receipt finalization. Re-read only on a version change.
++  for (let attempt = 0; ; attempt++) {
++    try {
++      return await applyOnce(payload);
++    } catch (error) {
++      if (attempt >= 3 || !error || error.code !== 'VERSION_CONFLICT') throw error;
++    }
+   }
++}
+ 
+-  const existingPay = await getPaymentBySepayId(payload.id);
+-  if (existingPay) {
+-    return { success: true, replay: true };
++async function applyOnce(payload) {
++  const id = positiveInteger(payload && payload.id);
++  if (!id) return { success: false, matched: false };
++  const route = identifyPayment(payload);
++  if (route.otherSite) return { success: false, matched: false, ignored: true };
++  const path = paymentPath(id);
++  const saved = await readVersion(path);
++  const amount = positiveInteger(payload.transferAmount);
++  const account = typeof payload.accountNumber === 'string' && /^\d+$/.test(payload.accountNumber)
++    ? payload.accountNumber : null;
++  let receipt, etag;
++  if (saved) {
++    receipt = saved.data;
++    if (!isDeepStrictEqual(receipt.raw, payload)) return { success: false, matched: false, conflict: true };
++    if (receipt.processing !== true) {
++      const matched = Boolean(receipt.quote_id);
++      return { success: matched, matched, replay: true };
++    }
++    etag = saved.etag;
++  } else {
++    receipt = {
++      id: crypto.randomUUID(), created_at: new Date().toISOString(), processing: true,
++      sepay_id: id, quote_id: null, gateway: payload.gateway || null,
++      transaction_date: payload.transactionDate || null, account_number: account,
++      sub_account: payload.subAccount || null, code: route.code, amount_in: payload.transferType === 'in' ? amount : 0,
++      content: payload.content || null, reference_code: payload.referenceCode || null,
++      transfer_type: payload.transferType || null, raw: payload
++    };
++    etag = (await writeJson(path, receipt)).etag;
+   }
+-
+-  const transferType = String(payload.transferType || '');
+-  const amountIn = transferType === 'in' ? Math.round(Number(payload.transferAmount) || 0) : 0;
+-  const accountNumber = String(payload.accountNumber || '').replace(/\D/g, '');
+-
+-  let quoteId = null;
+-  let matchedCode = null;
+-
+-  if (transferType === 'in' && amountIn > 0 && isCompanyAccount(accountNumber || COMPANY_BANK.acct)) {
+-    matchedCode = extractQuoteCode(payload);
+-    if (matchedCode) {
+-      const quote = await getQuoteByCode(matchedCode);
+-      if (quote && quote.status === 'awaiting_deposit' && amountIn >= Number(quote.expected_amount)) {
+-        quoteId = quote.id;
++  if (!etag) throw new Error('Missing receipt version');
++
++  if (route.code && payload.transferType === 'in' && amount && account && isCompanyAccount(account)
++      && typeof payload.gateway === 'string'
++      && COMPANY_BANK.gatewayHints.some(name => name.toUpperCase() === payload.gateway.toUpperCase())) {
++    const qPath = quotePath(route.code);
++    const record = await readVersion(qPath);
++    const quote = record && record.data;
++    const expected = quote && positiveInteger(quote.expected_amount);
++    if (quote && quote.id && quote.code === route.code && expected && amount >= expected
++        && quote.bank_account === account && quote.bank_bin === COMPANY_BANK.bin
++        && withinValidity(payload.transactionDate, quote.valid_until)) {
++      if (quote.status === 'awaiting_deposit') {
+         const now = new Date().toISOString();
+-        quote.status = 'paid';
+-        quote.paid_at = now;
+-        quote.updated_at = now;
+-        await writeJson(quotePath(quote.code), quote);
++        Object.assign(quote, {status:'paid', paid_at:now, updated_at:now, paid_sepay_id:id});
++        await writeJson(qPath, quote, record.etag);
+       }
++      if (quote.status === 'paid' && quote.paid_sepay_id === id) receipt.quote_id = quote.id;
+     }
+   }
+ 
+-  await insertPayment({
+-    sepay_id: payload.id,
+-    quote_id: quoteId,
+-    gateway: payload.gateway || null,
+-    transaction_date: payload.transactionDate || null,
+-    account_number: accountNumber || null,
+-    sub_account: payload.subAccount || null,
+-    code: payload.code || matchedCode || null,
+-    amount_in: amountIn,
+-    content: payload.content || null,
+-    reference_code: payload.referenceCode || null,
+-    transfer_type: transferType || null,
+-    raw: payload
+-  });
+-
+-  return {
+-    success: true,
+-    matched: !!quoteId,
+-    code: matchedCode || null
+-  };
++  receipt.processing = false;
++  await writeJson(path, receipt, etag);
++  const matched = Boolean(receipt.quote_id);
++  return { success: matched, matched, code: route.code };
+ }
+ 
+diff --git a/api/webhooks/sepay.js b/api/webhooks/sepay.js
+index 4c32780..256bdf4 100644
+--- a/api/webhooks/sepay.js
++++ b/api/webhooks/sepay.js
+@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
+     return sendJson(res, 200, result && typeof result === 'object'
+       ? result
+-      : { success: true, matched: false });
++      : { success: false, matched: false });
+   } catch (err) {
+-    console.error('sepay webhook', err && err.message);
++    console.error('sepay webhook', err && err.code === 'CONFIG' ? 'configuration' : 'storage');
+     const status = err && err.code === 'CONFIG' ? 503 : 500;
+     return sendJson(res, status, { success: false, message: 'Internal error' });
+diff --git a/assets/core.js b/assets/core.js
+index 6ce6272..464c1aa 100644
+--- a/assets/core.js
++++ b/assets/core.js
+@@ -305,8 +305,9 @@
+   }
+ 
+-  /* Giữ dấu '-' trong mã BG… để khớp webhook SePay. */
++  /* Nội dung chuyển khoản liền mạch (không gạch, không khoảng trắng trong mã):
++     dấu '-' qua ascii() thành khoảng trắng, dạng `COC BG… XX` không trích được ở webhook,
++     còn dạng liền `COC BG…XX` luôn trích được và được chuẩn hóa về mã có gạch khi đối soát. */
+   function depositMemo(q) {
+-    var code = String(q && q.code != null ? q.code : '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+-    return ('COC ' + code).slice(0, 25);
++    return ('COC ' + ascii(q && q.code != null ? q.code : '').replace(/\s/g, '')).slice(0, 25);
+   }
+ 
+diff --git a/package-lock.json b/package-lock.json
+index 180ea00..14f2b18 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -80,7 +80,7 @@
+     },
+     "node_modules/cross-spawn": {
+-      "version": "7.0.6",
+-      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+-      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
++      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==",
+       "license": "MIT",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index 8940c3b..2e947db 100644
+--- a/package.json
++++ b/package.json
+@@ -10,5 +10,5 @@
+   "scripts": {
+     "serve": "node tools/serve.js",
+-    "test": "node tools/unit.test.js && node tools/p0-deposit.test.js",
++    "test": "node tools/unit.test.js && node tools/p0-deposit.test.js && node --test tools/sepay-handler.test.js",
+     "test:unit": "node tools/unit.test.js",
+     "test:p0": "node tools/p0-deposit.test.js",
+diff --git a/tools/unit.test.js b/tools/unit.test.js
+index d9f027f..dc93cec 100644
+--- a/tools/unit.test.js
++++ b/tools/unit.test.js
+@@ -73,5 +73,9 @@ for (const b of ctx.CC_BANKS) for (const [acct, amount, memo] of [['0123456789',
+ }
+ eq(CC.vietqrPayload({ bin: '', acct: '123' }), ''); eq(CC.vietqrPayload({ bin: '970436', acct: '' }), '');
+-eq(CC.depositMemo(S), 'COC BGMAU-01'); eq(CC.ascii('Đặt cọc – sơn nhà Chị Hạnh!'), 'DAT COC SON NHA CHI HANH');
++eq(CC.depositMemo(S), 'COC BGMAU01'); eq(CC.ascii('Đặt cọc – sơn nhà Chị Hạnh!'), 'DAT COC SON NHA CHI HANH');
++eq(CC.depositMemo({ code: 'BG261203-X4' }), 'COC BG261203X4'); eq(CC.depositMemo({ code: 'bg261203-x4' }), 'COC BG261203X4'); eq(CC.depositMemo({}), 'COC ');
++// Memo liền mạch phải nằm nguyên trong payload QR (không thành dạng có khoảng trắng mà webhook không trích được)
++const samplePayload = CC.vietqrPayload({ bin: '970436', acct: '0123456789', amount: 1296000, memo: CC.depositMemo({ code: 'BG261203-X4' }) });
++ok(samplePayload.includes('62180814COC BG261203X4'), 'memo trong payload QR phải là dạng liền COC BG261203X4');
+ for (const b of ctx.CC_BANKS) { ok(Object.values(BanksObject).some(x => x.bin === b.b)); }
+ 
+diff --git a/tools/sepay-handler.test.js b/tools/sepay-handler.test.js
+new file mode 100644
+index 0000000..377e7eb
+--- /dev/null
++++ b/tools/sepay-handler.test.js
+@@ -0,0 +1,136 @@
++'use strict';
++const { test } = require('node:test');
++const assert = require('node:assert/strict');
++const crypto = require('node:crypto');
++const blobs = new Map();
++let serial=0, interrupt=false;
++const blob = {
++  async get(path) {
++    const row=blobs.get(path);
++    return row ? {stream:row.text,blob:{etag:row.etag},statusCode:200} : null;
++  },
++  async put(path,text,opts) {
++    const old=blobs.get(path);
++    if (interrupt && path.startsWith('payments/') && JSON.parse(text).quote_id) {
++      interrupt=false; throw new Error('simulated interruption');
++    }
++    if ((opts.ifMatch && old?.etag!==opts.ifMatch) || (old && !opts.allowOverwrite)) {
++      throw new Error('conditional write rejected');
++    }
++    const etag='version-' + (++serial);
++    blobs.set(path,{text,etag});
++    return {etag};
++  }
++};
++const modulePath = require.resolve('@vercel/blob');
++require.cache[modulePath]={loaded:true,exports:blob};
++process.env.BLOB_STORE_ID='local-fixture';
++process.env.SEPAY_WEBHOOK_SECRET=crypto.randomBytes(24).toString('hex');
++const {COMPANY_BANK}=require('../api/_lib/company');
++const api=require('../api/webhooks/sepay');
++const store=require('../api/_lib/store');
++const code='BG261203-X4';
++async function setup(extra={}) {
++  blobs.clear();
++  await store.upsertQuote({code, expected_amount:10000, bank_account:COMPANY_BANK.acct,
++    bank_bin:COMPANY_BANK.bin, valid_until:'2026-12-14',status:'awaiting_deposit',...extra});
++}
++async function send(edit={},signed=true) {
++  const body=JSON.stringify({id:12,transferType:'in',accountNumber:COMPANY_BANK.acct,
++    gateway:'MBBank',transferAmount:10000,content:'COC BG261203X4',transactionDate:'2026-12-14 19:20:21',...edit});
++  const t=String(Math.floor(Date.now()/1000));
++  const h=crypto.createHmac('sha256',process.env.SEPAY_WEBHOOK_SECRET).update(t+'.'+body).digest('hex');
++  const req={body,method:'POST',headers:{'x-sepay-timestamp':t,'x-sepay-signature':'sha256='+(signed?h:'invalid')}};
++  const res={setHeader(){},end(text){this.body=JSON.parse(text);}};
++  await api(req,res);
++  return {status:res.statusCode,...res.body};
++}
++test('auth before routing, PIO never reaches storage',async()=>{
++  blobs.clear();
++  const foreign={content:'TT.PIOABCDEFG2.'};
++  assert.equal((await send(foreign,false)).status,401);
++  const r=await send(foreign);
++  assert.equal(r.status,200);
++  assert.equal(r.success,false);
++  assert.equal(blobs.size,0);
++});
++for (const [reason,edit] of Object.entries({
++  missing:{accountNumber:null}, wrong:{accountNumber:'0000000000'}, bank:{gateway:'ACB'},
++  partial:{transferAmount:9999}, fractional:{transferAmount:9999.8}, coerced:{transferAmount:[10000]},
++  unsafe:{transferAmount:'999999999999999999999'}, expired:{transactionDate:'2026-12-15 00:00:00'},
++  invalidDate:{transactionDate:'2026-02-31 05:12:01'}, out:{transferType:'out'},
++  mixed:{code:'PIOABCDEFG2'}, ambiguous:{code:'BG261203-Q2'}, longer:{content:'BG261203X4AAAAAAAA'},
++})) {
++  test('no false payment / '+reason,async()=>{
++    await setup();
++    for(let i=0;i<2;i++){
++      const r=await send(edit);
++      assert.equal(r.status,200);
++      assert.equal(r.success,false);
++    }
++    assert.equal((await store.getQuoteByCode(code)).status,'awaiting_deposit');
++    assert.equal((await store.getPaymentBySepayId(12)).quote_id,null);
++  });
++}
++test('compact, spaced and hyphenated QR, replay and conflict',async()=>{
++  for (const content of ['COC BG261203 X4','COC BG261203-X4','COC BG261203X4']){
++    await setup();
++    assert.equal((await send({content})).matched,true);
++    const r=await send({content});
++    assert.equal(r.replay,true);
++    assert.equal(r.success,true);
++    assert.equal((await send({content,transferAmount:20000})).success,false);
++    assert.equal((await store.getPaymentBySepayId(12)).amount_in,10000);
++    assert.equal(blobs.size,2);
++  }
++});
++test('retry repairs a quote written before receipt finalization',async()=>{
++  await setup();
++  interrupt=true;
++  assert.equal((await send()).status,500);
++  assert.equal((await send()).matched,true);
++  assert.equal((await store.getPaymentBySepayId(12)).quote_id,(await store.getQuoteByCode(code)).id);
++});
++test('competing payments link only one receipt to one quote',async()=>{
++  await setup();
++  const result=await Promise.all([send({id:12}),send({id:13})]);
++  assert.equal(result.filter(r=>r.status===200).length,2);
++  const receipts=await Promise.all([12,13].map(store.getPaymentBySepayId));
++  assert.equal(receipts.filter(x=>x.quote_id).length,1);
++  assert.equal(receipts.filter(x=>!x.quote_id).length,1);
++});
++test('register → authentic SePay callback → status → one receipt',async(t)=>{
++  blobs.clear();
++  const register=require('../api/quotes/register');
++  const status=require('../api/quotes/status');
++  const invoke=async (handler,req)=>{
++    const res={setHeader(){},end(text){this.body=JSON.parse(text);}};
++    await handler(req,res);
++    return {http:res.statusCode,...res.body};
++  };
++  const read=()=>invoke(status,{method:'GET',url:'/api/quotes/status?code='+code});
++  const request={method:'POST',body:{code,expectedAmount:10000,validUntil:'2026-12-14',
++    bankAccount:COMPANY_BANK.acct,bankBin:COMPANY_BANK.bin,memo:'COC BG261203X4'}};
++  const previous=process.env.DEPOSIT_REGISTER_ENABLED;
++  t.after(()=>{if(previous===undefined) delete process.env.DEPOSIT_REGISTER_ENABLED;
++    else process.env.DEPOSIT_REGISTER_ENABLED=previous;});
++  delete process.env.DEPOSIT_REGISTER_ENABLED;
++  assert.equal((await invoke(register,request)).http,503);
++  process.env.DEPOSIT_REGISTER_ENABLED='1';
++  assert.equal((await invoke(register,request)).success,true);
++  assert.equal((await read()).status,'awaiting_deposit');
++  assert.equal((await send({gateway:'MB Bank'})).matched,true);
++  assert.equal((await send({gateway:'MB Bank'})).replay,true);
++  const paid=await read();
++  assert.equal(paid.status,'paid');
++  assert.equal(paid.expectedAmount,10000);
++  assert.ok(paid.paidAt);
++  assert.equal(blobs.size,2);
++});
++test('two simultaneous deliveries of the same event have a single receipt',async()=>{
++  await setup();
++  const results=await Promise.all([send(),send()]);
++  assert.equal(results.filter(r=>r.success).length,2);
++  assert.equal(blobs.size,2);
++  assert.equal((await store.getPaymentBySepayId(12)).processing,false);
++});

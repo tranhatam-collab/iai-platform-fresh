@@ -1,0 +1,87 @@
+diff --git a/packages/shared/src/catalog.ts b/packages/shared/src/catalog.ts
+--- a/packages/shared/src/catalog.ts
++++ b/packages/shared/src/catalog.ts
+@@ -87,12 +87,13 @@
+   return isBundleSku(lineSku) ? BUNDLE_KITS : [lineSku];
+ }
+ 
+-// P11 Solo Legal Pack (docs/07 mục 2, D12): hiện chỉ bán như món mua kèm ở checkout kit.
++// P11 Solo Legal Pack (docs/07 mục 2, D12): bán riêng ở /kits/solo-legal và mua kèm kit.
+ // Giá USD niêm yết 39; giá VND 990.000đ theo khung giá VND tự niêm yết của docs/01 (không quy đổi tỷ giá).
++export const P11_SKU = "p11";
+ export const P11_TIER = { name: "Solo Legal Pack", priceVnd: 990_000, priceUsd: 39 } as const;
+ 
+ export function isP11Sku(sku: string): boolean {
+-  return sku === "p11";
++  return sku === P11_SKU;
+ }
+ 
+ /** Mua một lần: quyền không hết hạn và không có phí khởi tạo khi tính hoàn. */
+diff --git a/packages/shared/src/contracts.ts b/packages/shared/src/contracts.ts
+--- a/packages/shared/src/contracts.ts
++++ b/packages/shared/src/contracts.ts
+@@ -1,6 +1,6 @@
+ // Hợp đồng API giữa web và Worker. Đổi hợp đồng = pull request nhỏ gắn nhãn `contract`.
+ import { z } from "zod";
+-import { BUNDLE_SKU, KIT_SKUS, P1_SKUS, P5_SKUS } from "./catalog";
++import { BUNDLE_SKU, KIT_SKUS, P11_SKU, P1_SKUS, P5_SKUS } from "./catalog";
+ 
+ /** Sáu sự kiện phễu (DoD điểm 8). Trình duyệt chỉ được gửi "view"; phần còn lại do máy chủ ghi. */
+ export const FUNNEL_EVENTS = ["view", "lead", "checkout", "paid", "delivered", "activated"] as const;
+@@ -24,7 +24,7 @@
+ export type LeadInput = z.infer<typeof leadInput>;
+ 
+ export const checkoutInput = z.object({
+-  sku: z.enum([BUNDLE_SKU, ...P5_SKUS, ...P1_SKUS, ...KIT_SKUS] as [string, ...string[]]),
++  sku: z.enum([BUNDLE_SKU, P11_SKU, ...P5_SKUS, ...P1_SKUS, ...KIT_SKUS] as [string, ...string[]]),
+   // Món mua kèm tùy chọn (k1 ở checkout P1, p11 ở checkout kit). Cặp hợp lệ ở CHECKOUT_ADDONS.
+   addon_sku: z.string().trim().min(1).max(30).optional(),
+   email,
+diff --git a/apps/api/src/teams/t1/orders.ts b/apps/api/src/teams/t1/orders.ts
+--- a/apps/api/src/teams/t1/orders.ts
++++ b/apps/api/src/teams/t1/orders.ts
+@@ -206,7 +206,7 @@
+ }
+ 
+ export async function createCheckout(env: Env, input: CheckoutInput, evidence: Record<string, string>): Promise<CheckoutResult> {
+-  const family = isP5Sku(input.sku) ? "p5" : isP1Sku(input.sku) ? "p1" : isKitSku(input.sku) || isBundleSku(input.sku) ? "kit" : null;
++  const family = isP5Sku(input.sku) ? "p5" : isP1Sku(input.sku) ? "p1" : isOneTimeSku(input.sku) ? "kit" : null;
+   if (!family) throw new HttpError(400, "unknown_sku");
+   const open = family === "p5" ? await salesOpen(env) : family === "p1" ? await salesOpenP1(env) : await salesOpenSku(env, input.sku);
+   if (!open) throw new HttpError(403, "sales_closed");
+diff --git a/tests/t1-checkout-kit.test.ts b/tests/t1-checkout-kit.test.ts
+--- a/tests/t1-checkout-kit.test.ts
++++ b/tests/t1-checkout-kit.test.ts
+@@ -25,6 +25,32 @@
+ 
+ describe("checkout kit và món mua kèm (T1-14)", () => {
+   beforeAll(() => ensureMigrated(env.DB));
++
++  it("P11 bán riêng vẫn phải qua công tắc bán của P11", async () => {
++    const res = await post("/api/checkout", checkoutBody("p11-closed@example.com", "p11"), { "cf-connecting-ip": "p11-closed" });
++    expect(res.status).toBe(403);
++    expect(await count("SELECT count(*) n FROM orders WHERE sku='p11'")).toBe(0);
++  });
++
++  it("P11 riêng lấy giá từ catalog và chỉ cấp đúng một quyền sau khi trả", async () => {
++    const input = { ...body("p11-only@example.com", "p11"), amount: 1 };
++    const s = await createCheckout(openAll, input, evidence);
++    expect(s.amountVnd).toBe(990_000);
++    expect(await one("SELECT sku, amount, role FROM order_lines WHERE order_id=?", s.orderId))
++      .toEqual({ sku: "p11", amount: 990_000, role: "main" });
++    expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=?", s.orderId)).toBe(0);
++    expect((await post("/api/mock/pay/" + s.orderId, {})).status).toBe(200);
++    await advanceOrder(openAll, s.orderId);
++    await advanceOrder(openAll, s.orderId);
++    expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=?", s.orderId)).toBe(1);
++    expect(await one("SELECT sku, status FROM entitlements WHERE source_order=?", s.orderId))
++      .toEqual({ sku: "p11", status: "active" });
++  });
++
++  it("không cho P11 làm món mua kèm chính nó", async () => {
++    await expect(createCheckout(openAll, body("p11-double@example.com", "p11", "p11"), evidence))
++      .rejects.toMatchObject({ status: 400, message: "invalid_addon" });
++  });
+ 
+   it("biến SALES_K1 chưa đặt thì gói kit bị từ chối, đơn không tạo", async () => {
+     const res = await post("/api/checkout", checkoutBody("k1-dong@example.com", "k1" as never), { "cf-connecting-ip": "k1-dong" });

@@ -1,0 +1,231 @@
+{
+  "time_ict": "2026-12-14T22:01:22.667381+07:00",
+  "status": "HOLD",
+  "repository": "tranhatam-collab/Tranhatam.net",
+  "target": "dev",
+  "base": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+  "files_manifest": "5f4643755c984a8825a3dfd25e8b7367c8c81dd994525d1988a4994747a1690c",
+  "changes": [
+    {
+      "group": "T1",
+      "source": "codex/t1-f05-reconcile-refund-20261214",
+      "files": [
+        "apps/api/src/providers/pay-iai-one.ts",
+        "apps/api/src/teams/t1/reconcile.ts",
+        "tests/t1-doi-soat.test.ts",
+        "tests/t1-pay-iai-one.test.ts",
+        "apps/api/src/teams/t1/lifecycle.ts",
+        "apps/api/src/teams/t1/orders.ts",
+        "tests/t1-pay-refund.test.ts"
+      ],
+      "diff_check_exit": 0,
+      "gitleaks_redacted_staged_diff_exit": 0,
+      "patch": "TRANHATAM_NET_T1_REVIEW_2026-12-14.patch",
+      "sha256": "5f27c3822c4555ab2ae7002c925082ec8355a2bad48f6391fa91ae9db8035129"
+    },
+    {
+      "group": "T2",
+      "source": "codex/t2-kit-refund-access-20261214",
+      "files": [
+        "apps/api/src/teams/t2/kits.ts",
+        "tests/t2-pay-refund.test.ts"
+      ],
+      "diff_check_exit": 0,
+      "gitleaks_redacted_staged_diff_exit": 0,
+      "patch": "TRANHATAM_NET_T2_REVIEW_2026-12-14.patch",
+      "sha256": "0950ef1a44af29bdb01a9a3f63a0007a248d0dea5c4e964c2db1d33aa4b20113"
+    },
+    {
+      "group": "P11",
+      "source": "codex/t1-p11-standalone-20261214",
+      "files": [
+        "packages/shared/src/catalog.ts",
+        "packages/shared/src/contracts.ts",
+        "apps/api/src/teams/t1/orders.ts",
+        "tests/t1-checkout-kit.test.ts"
+      ],
+      "diff_check_exit": 0,
+      "gitleaks_redacted_staged_diff_exit": 0,
+      "patch": "TRANHATAM_NET_P11_CONTRACT_2026-12-14.patch",
+      "sha256": "48b6fe72e35f50d258c126b00b8d5d16cb5f7462681b527fd7fccc88bd4f1b5e"
+    }
+  ],
+  "checks": {
+    "T1": {
+      "name": "qa55-T1",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "3fdc7a72d165615ce0d1afb153207e19216cb30458bb0800f46a03af7eebcf06",
+      "time": "2026-12-14T21:59:10.499169+07:00",
+      "vitest": [
+        377,
+        377
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    },
+    "T2": {
+      "name": "qa55-T2",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "2db47a4bf9f332b90bd86d42fc4d123aaade07a8bbd116712712b2171b19e42e",
+      "time": "2026-12-14T21:59:57.837673+07:00",
+      "vitest": [
+        364,
+        364
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    },
+    "P11": {
+      "name": "qa55-P11",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "2d36ac79dbdd418fbfaadb45d3dad2d431ef52b0cd1815b3a84a12216faa0f70",
+      "time": "2026-12-14T21:58:22.725044+07:00",
+      "vitest": [
+        365,
+        365
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    },
+    "ALL": {
+      "name": "qa55-ALL",
+      "command": "pnpm check",
+      "exit": 0,
+      "sha256_log": "eb7e570b70c098ef51688d6051790e6a8347207b6608274d0f12da45a5e9903a",
+      "time": "2026-12-14T22:00:37.739405+07:00",
+      "vitest": [
+        382,
+        382
+      ],
+      "queue_9": true,
+      "pages32": true,
+      "dryrun": true,
+      "guardian": true
+    }
+  },
+  "verification_source": "archived dev + verified binaries of the reviewed source files. Worker dry run only. No Git history, payments or provider writes.",
+  "worktree_checks": "The source under each clean branch plus its staged diff is byte-identical to the code tested in the isolated archive for that change.",
+  "readbacks": [
+    {
+      "url": "https://tranhatam.net/api/health",
+      "time": "2026-12-14T22:00:27.293872+07:00",
+      "exit": 0,
+      "status": 200,
+      "version": "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+      "environment": "production",
+      "ok": true
+    },
+    {
+      "url": "https://tranhatam.net/api/config",
+      "time": "2026-12-14T22:00:28.519534+07:00",
+      "exit": 0,
+      "status": 200,
+      "flags": {
+        "p5": true,
+        "p1": true,
+        "k1": true,
+        "k2": true,
+        "k3": true,
+        "k4": true,
+        "k5": true,
+        "bundle": true,
+        "p11": true
+      }
+    },
+    {
+      "url": "https://tranhatam.net/kits/solo-legal/",
+      "time": "2026-12-14T22:00:31.055532+07:00",
+      "exit": 0,
+      "status": 200,
+      "p11_form": true
+    },
+    {
+      "url": "https://pay.iai.one/health",
+      "time": "2026-12-14T22:00:31.565905+07:00",
+      "exit": 0,
+      "status": 200,
+      "build": {
+        "git_sha": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+        "version_id": "d757094b-d792-48e9-af47-dfabda42d037",
+        "version_tag": null,
+        "version_timestamp": "2026-12-08T04:47:55.60161Z"
+      },
+      "environment": "production"
+    },
+    {
+      "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+      "time": "2026-12-14T22:00:32.456725+07:00",
+      "exit": 0,
+      "status": 402
+    },
+    {
+      "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+      "time": "2026-12-14T22:00:33.184579+07:00",
+      "exit": 0,
+      "status": 402
+    },
+    {
+      "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+      "time": "2026-12-14T22:00:33.909619+07:00",
+      "exit": 0,
+      "status": 402
+    }
+  ],
+  "orders_verified_locally": [
+    [
+      "T1",
+      "T2",
+      "P11"
+    ],
+    [
+      "T1",
+      "P11",
+      "T2"
+    ],
+    [
+      "T2",
+      "T1",
+      "P11"
+    ],
+    [
+      "T2",
+      "P11",
+      "T1"
+    ],
+    [
+      "P11",
+      "T1",
+      "T2"
+    ],
+    [
+      "P11",
+      "T2",
+      "T1"
+    ]
+  ],
+  "simulation": {
+    "command": "python3 -B verify_net_pay.py NET PAY --review",
+    "exit": 0,
+    "passed": 40,
+    "total": 40,
+    "matches_prior_receipt": true,
+    "log_sha256": "e69ff1db3b172276c1bfdbfae4f126cf799d1b5c345d0a243d08763244522ce1",
+    "totals": {
+      "downloads": 58,
+      "f3": 2,
+      "grants": 72,
+      "refund_local": 22,
+      "mails": 70,
+      "reconciled": 40
+    }
+  }
+}

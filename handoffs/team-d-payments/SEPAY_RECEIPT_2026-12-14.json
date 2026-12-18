@@ -1,0 +1,1740 @@
+{
+  "as_of": "2026-12-14 06:15:38 UTC",
+  "notes": "Local handoff. Delivery aliases are unique within this file. Provider event times use ICT. D1 readAt (at) uses Unix milliseconds. Bank references, order IDs, payloads and credentials omitted.",
+  "scope": "11 configured SePay webhooks and receiving systems. Historical delivery counts do not test the changed filters.",
+  "source": {
+    "shop": {
+      "repo": "https://github.com/tranhatam-collab/namtrieu10d.git",
+      "root": "~/Dev/Namtrieu10D",
+      "branch": "main",
+      "head": "835888c8871dc16ad7dbcbf367ef3e468dbf8976",
+      "changedAtCheck": 169
+    },
+    "chotcoc": {
+      "repo": "https://github.com/tranhatam-collab/chotcoc.git",
+      "root": "~/Dev/chotcoc",
+      "branch": "t8/deposit-memo-e2e-20261203",
+      "head": "e4690c37b9617e83bf0e0d1d6c01854cc9d155a2",
+      "changedAtCheck": 733
+    },
+    "universe": {
+      "repo": "https://github.com/tranhatam-collab/Universe.iai.one.git",
+      "root": "~/Dev/Universe.iai.one/universe-iai-v5.1-ga",
+      "branch": "main",
+      "head": "d2d218cb7c432b6e2d15a616747b957b218e9d5d",
+      "changedAtCheck": 0
+    },
+    "pay-handoff": {
+      "repo": "https://github.com/tranhatam-collab/iai-platform-fresh.git",
+      "root": "~/Documents/Devnewproject/_worktrees/iai-platform-fresh-team-d-payments-20261203",
+      "branch": "handoff/team-d-payments-2026-12-03",
+      "head": "5fa0f73f73cf907b2df7338ab4b37f8e4f7274fc",
+      "changedAtCheck": 5
+    },
+    "sach": {
+      "repo": "https://github.com/tranhatam-collab/may-kiem-tien-tu-dong-.git",
+      "root": "~/Documents/Devnewproject/_worktrees/sach-thuc-hanh-20261203",
+      "branch": "codex/sach-thuc-hanh-20261203",
+      "head": "e9a20c9b96579a0427b275384354261a58ceffee",
+      "changedAtCheck": 30
+    },
+    "gateway": {
+      "repo": "https://github.com/tranhatam-collab/pay.iai.one.git",
+      "root": "~/Documents/Devnewproject/_worktrees/pay-k25-tranhatam-net-20261208",
+      "branch": "claude/k25-tranhatam-net-sepay-20261208",
+      "head": "f1add717445474a913715c59b06535eeb0466be0",
+      "changedAtCheck": 0
+    },
+    "tht": {
+      "repo": "https://github.com/tranhatam-collab/WEB-TRANHATAM.COM.git",
+      "root": "~/Documents/Devnewproject/_worktrees/tranhatam-pay-e2e-20261204",
+      "branch": "codex/tranhatam-pay-e2e-20261204",
+      "head": "bb312a1b0a55868cb650a4325c5ab0ec75bb4354",
+      "changedAtCheck": 5
+    },
+    "bangiao": {
+      "repo": "https://github.com/tranhatam-collab/iai-ban-giao.git",
+      "root": "~/Dev/TUDONGHOA/IAI Bàn Giao",
+      "branch": "rc/unified-2026-12-11",
+      "head": "59c55183ca938570c92934fddce169a3fee6af10",
+      "changedAtCheck": 0
+    },
+    "chotviec": {
+      "repo": "https://github.com/tranhatam-collab/iai-chot-viec.git",
+      "root": "~/Dev/TUDONGHOA/IAI Chốt Việc",
+      "branch": "rc/unified-2026-12-11",
+      "head": "e23ad8d6a93e66f9816350b765c3f8fcf290daf4",
+      "changedAtCheck": 0
+    },
+    "goiviec": {
+      "repo": "https://github.com/tranhatam-collab/iai-goi-viec.git",
+      "root": "~/Dev/TUDONGHOA/IAI Gói Việc",
+      "branch": "rc/unified-2026-12-11",
+      "head": "1a6b74457d03dea78673150377ee83d2baea77f7",
+      "changedAtCheck": 0
+    },
+    "thtnet": {
+      "repo": "https://github.com/tranhatam-collab/Tranhatam.net.git",
+      "root": "~/.codex/worktrees/sepay-f05-20261214/Tranhatam.net",
+      "branch": "codex/sepay-f05-reconcile-20261214",
+      "head": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "changedAtCheck": 4
+    }
+  },
+  "control": {
+    "provider": "SePay",
+    "bank_link": {
+      "name": "MBBank",
+      "type": "enterprise",
+      "last4": "5586",
+      "state": "connected",
+      "seller_scope": "K-25 record, no KASAN authorization"
+    },
+    "owner_release": false,
+    "transfers_made": 0,
+    "manual_replays": 0,
+    "account_reassigned": false,
+    "secrets_changed": false,
+    "app_deployments_made": 0
+  },
+  "sepay": {
+    "window": {
+      "from_date": "2026-11-14",
+      "to_date": "2026-12-14"
+    },
+    "before": {
+      "total": 24,
+      "success": 18,
+      "failed": 6,
+      "failed_rate": 25,
+      "by_period": [
+        {
+          "period": "2026-11-18",
+          "total": 6,
+          "success": 6,
+          "failed": 0
+        },
+        {
+          "period": "2026-11-21",
+          "total": 1,
+          "success": 1,
+          "failed": 0
+        },
+        {
+          "period": "2026-12-01",
+          "total": 3,
+          "success": 3,
+          "failed": 0
+        },
+        {
+          "period": "2026-12-08",
+          "total": 7,
+          "success": 7,
+          "failed": 0
+        },
+        {
+          "period": "2026-12-11",
+          "total": 7,
+          "success": 1,
+          "failed": 6
+        }
+      ]
+    },
+    "after": {
+      "total": 24,
+      "success": 18,
+      "failed": 6,
+      "failed_rate": 25,
+      "by_period": [
+        {
+          "period": "2026-11-18",
+          "total": 6,
+          "success": 6,
+          "failed": 0
+        },
+        {
+          "period": "2026-11-21",
+          "total": 1,
+          "success": 1,
+          "failed": 0
+        },
+        {
+          "period": "2026-12-01",
+          "total": 3,
+          "success": 3,
+          "failed": 0
+        },
+        {
+          "period": "2026-12-08",
+          "total": 7,
+          "success": 7,
+          "failed": 0
+        },
+        {
+          "period": "2026-12-11",
+          "total": 7,
+          "success": 1,
+          "failed": 6
+        }
+      ]
+    },
+    "webhooks": [
+      {
+        "id": 82976,
+        "name": "Universe staging",
+        "scope": "universe",
+        "url": "https://universe-app-staging.iai.one/api/v1/webhooks/sepay",
+        "auth": "Api_Key",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "UNIV",
+        "retry_after": false,
+        "created": "2026-12-11T23:42:18+07:00"
+      },
+      {
+        "id": 81830,
+        "name": "pay.iai.one",
+        "scope": "gateway",
+        "url": "https://pay.iai.one/v1/webhooks/sepay/tranhatam",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": false,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "PIO",
+        "retry_after": true,
+        "created": "2026-12-08T11:47:37+07:00"
+      },
+      {
+        "id": 80719,
+        "name": "Sách THT - sach.tranhatam.com",
+        "scope": "sach",
+        "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "THT",
+        "retry_after": false,
+        "created": "2026-12-04T21:01:10+07:00"
+      },
+      {
+        "id": 80690,
+        "name": "Tranhatam.com - thanh toan (bản sao)",
+        "scope": "tht",
+        "url": "https://api.tranhatam.com/v1/payments/webhook?provider=sepay",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": false,
+        "active_after": false,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": false,
+        "prefix_after": "THT",
+        "retry_after": true,
+        "created": "2026-12-04T19:52:57+07:00"
+      },
+      {
+        "id": 75121,
+        "name": "Chốt Cọc",
+        "scope": "chotcoc",
+        "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": false,
+        "verify_after": false,
+        "provider_deliverable": true,
+        "prefix_after": null,
+        "retry_after": false,
+        "created": "2026-11-23T00:49:17+07:00"
+      },
+      {
+        "id": 75119,
+        "name": "Chốt Cọc / chotcoc",
+        "scope": "chotcoc",
+        "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": false,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": false,
+        "prefix_after": null,
+        "retry_after": false,
+        "created": "2026-11-23T00:46:52+07:00"
+      },
+      {
+        "id": 73866,
+        "name": "IAI Goi Viec - goiviec.iai.one",
+        "scope": "goiviec",
+        "url": "https://sepay-goiviec.iai.one/webhook",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "GV",
+        "retry_after": true,
+        "created": "2026-11-18T20:38:51+07:00"
+      },
+      {
+        "id": 73862,
+        "name": "IAI Ban Giao - bangiao.iai.one",
+        "scope": "bangiao",
+        "url": "https://sepay-bangiao.iai.one/webhook",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "BG",
+        "retry_after": true,
+        "created": "2026-11-18T20:32:02+07:00"
+      },
+      {
+        "id": 73855,
+        "name": "IAI Chốt Việc ?? chotviec.iai.one",
+        "scope": "chotviec",
+        "url": "https://sepay-chotviec.iai.one/webhook",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "CV",
+        "retry_after": true,
+        "created": "2026-11-18T20:13:42+07:00"
+      },
+      {
+        "id": 73391,
+        "name": "Tranhatam.com - thanh toan",
+        "scope": "tht",
+        "url": "https://api.tranhatam.com/v1/payments/webhook?provider=sepay",
+        "auth": "HMAC_SHA256",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": "THT",
+        "retry_after": true,
+        "created": "2026-11-17T10:45:09+07:00"
+      },
+      {
+        "id": 70903,
+        "name": "Namtrieu10D - giao hang",
+        "scope": "shop",
+        "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+        "auth": "Api_Key",
+        "event": "In_only",
+        "active_before": true,
+        "active_after": true,
+        "verify_before": true,
+        "verify_after": true,
+        "provider_deliverable": true,
+        "prefix_after": null,
+        "retry_after": true,
+        "created": "2026-11-09T08:21:46+07:00"
+      }
+    ],
+    "changes": [
+      {
+        "id": 75119,
+        "active": false,
+        "retained": 75121
+      },
+      {
+        "id": 81830,
+        "added_prefix": "PIO",
+        "suffix": "8 alphanumeric",
+        "only_code": true,
+        "retry_before": false,
+        "retry_after": true,
+        "verify_after": true,
+        "verified_via": "SePay edit readback + account list + MCP active and verify"
+      }
+    ],
+    "events": [
+      {
+        "id": 73855,
+        "at": "2026-11-18T20:22:32+07:00",
+        "tx_alias": "E1",
+        "vnd": 490000,
+        "status": "success",
+        "http": 201,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 70903,
+        "at": "2026-11-18T20:22:32+07:00",
+        "tx_alias": "E1",
+        "vnd": 490000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 70903,
+        "at": "2026-11-18T20:40:52+07:00",
+        "tx_alias": "E2",
+        "vnd": 490000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 73862,
+        "at": "2026-11-18T20:40:53+07:00",
+        "tx_alias": "E2",
+        "vnd": 490000,
+        "status": "success",
+        "http": 201,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 73866,
+        "at": "2026-11-18T21:14:01+07:00",
+        "tx_alias": "E3",
+        "vnd": 490000,
+        "status": "success",
+        "http": 201,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 70903,
+        "at": "2026-11-18T21:14:01+07:00",
+        "tx_alias": "E3",
+        "vnd": 490000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 70903,
+        "at": "2026-11-21T23:27:45+07:00",
+        "tx_alias": "E4",
+        "vnd": 117,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-01T22:28:46+07:00",
+        "tx_alias": "E5",
+        "vnd": 59400,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 75119,
+        "at": "2026-12-01T22:28:48+07:00",
+        "tx_alias": "E5",
+        "vnd": 59400,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 75121,
+        "at": "2026-12-01T22:28:49+07:00",
+        "tx_alias": "E5",
+        "vnd": 59400,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "paid"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-08T11:16:14+07:00",
+        "tx_alias": "E6",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 75119,
+        "at": "2026-12-08T11:16:16+07:00",
+        "tx_alias": "E6",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 75121,
+        "at": "2026-12-08T11:16:17+07:00",
+        "tx_alias": "E6",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-08T15:57:17+07:00",
+        "tx_alias": "E7",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 75121,
+        "at": "2026-12-08T15:57:19+07:00",
+        "tx_alias": "E7",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 75119,
+        "at": "2026-12-08T15:57:19+07:00",
+        "tx_alias": "E7",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 81830,
+        "at": "2026-12-08T15:57:21+07:00",
+        "tx_alias": "E7",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-11T20:27:45+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "failed",
+        "http": 402,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 75121,
+        "at": "2026-12-11T20:27:46+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "failed",
+        "http": 402,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 75119,
+        "at": "2026-12-11T20:27:46+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "failed",
+        "http": 402,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 81830,
+        "at": "2026-12-11T20:27:47+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "success",
+        "http": 200,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-11T20:28:45+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "failed",
+        "http": 402,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-11T20:29:46+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "failed",
+        "http": 402,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      },
+      {
+        "id": 70903,
+        "at": "2026-12-11T20:32:08+07:00",
+        "tx_alias": "E8",
+        "vnd": 10000,
+        "status": "failed",
+        "http": 402,
+        "manual_replay": false,
+        "sepay_payment_status": "no_code"
+      }
+    ],
+    "comparisons": [
+      {
+        "when": "2026-12-11T20:27:00+07:00",
+        "amount": 10000,
+        "gotPIO": true,
+        "nt10d": false,
+        "coc": false,
+        "matchesPaidCode": true,
+        "hasRef": true,
+        "matchedRef": true,
+        "matchesGatewayDelivery": true,
+        "paidAt": "2026-12-11T13:27:46.498Z"
+      },
+      {
+        "when": "2026-12-08T15:57:00+07:00",
+        "amount": 10000,
+        "gotPIO": true,
+        "nt10d": false,
+        "coc": false,
+        "matchesPaidCode": true,
+        "hasRef": true,
+        "matchedRef": true,
+        "matchesGatewayDelivery": true,
+        "paidAt": "2026-12-08T08:57:20.277Z"
+      },
+      {
+        "when": "2026-12-08T11:16:00+07:00",
+        "amount": 10000,
+        "gotPIO": true,
+        "nt10d": false,
+        "coc": false,
+        "matchesPaidCode": true,
+        "hasRef": true,
+        "matchedRef": false,
+        "matchesGatewayDelivery": false,
+        "paidAt": "2026-12-08T08:57:20.277Z"
+      }
+    ],
+    "outgoing_08_to_14_dec_10k_20k_30k": {
+      "complete": true,
+      "n": 0,
+      "pioOrRefund": 0
+    }
+  },
+  "vercel": {
+    "team": "tranhatam-6714s-projects",
+    "billing": {
+      "state": "Overdue",
+      "issued": "2026-11-25",
+      "invoice_state": "Open",
+      "due_USD": "21.24",
+      "paid_by_agent": false
+    },
+    "production": [
+      {
+        "host": "shop.tranhatam.com",
+        "id": "dpl_Hzbux154PCPDUyvXDNtZ2ne5XZTy",
+        "sha": "86904bb9ca421c799b7556a692139b1bea0eea5e",
+        "target": "production",
+        "createdAt": 1794609741763,
+        "state": "READY",
+        "project": "namtrieu10d"
+      },
+      {
+        "host": "chotcoc.iai.one",
+        "id": "dpl_3Hk1imb3VvjLL2t7Vm9n9D8TmJMU",
+        "sha": "d067fd632d182a52da93c54d8d0d59d114b16288",
+        "target": "production",
+        "createdAt": 1795409441400,
+        "state": "READY",
+        "project": "chotcoc"
+      },
+      {
+        "host": "sach.tranhatam.com",
+        "id": "dpl_54QFMmS653tPHZAdfmKeAEV9QbwS",
+        "sha": null,
+        "target": "production",
+        "createdAt": 1796393316949,
+        "state": "READY",
+        "project": "sach-tranhatam"
+      }
+    ],
+    "get": {
+      "utc": "2026-12-14T05:45:25.201254+00:00",
+      "checks": [
+        {
+          "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+          "exit": 0,
+          "http": "HTTP/2 402 ",
+          "server": "Vercel",
+          "vercel_error": "DEPLOYMENT_DISABLED",
+          "reason": [
+            "DEPLOYMENT_DISABLED"
+          ]
+        },
+        {
+          "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+          "exit": 0,
+          "http": "HTTP/2 402 ",
+          "server": "Vercel",
+          "vercel_error": "DEPLOYMENT_DISABLED",
+          "reason": [
+            "DEPLOYMENT_DISABLED"
+          ]
+        },
+        {
+          "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+          "exit": 0,
+          "http": "HTTP/2 402 ",
+          "server": "Vercel",
+          "vercel_error": "DEPLOYMENT_DISABLED",
+          "reason": [
+            "DEPLOYMENT_DISABLED"
+          ]
+        },
+        {
+          "url": "https://shop.tranhatam.com/",
+          "exit": 0,
+          "http": "HTTP/2 402 ",
+          "server": "Vercel",
+          "vercel_error": "DEPLOYMENT_DISABLED",
+          "reason": [
+            "DEPLOYMENT_DISABLED"
+          ]
+        },
+        {
+          "url": "https://chotcoc.iai.one/",
+          "exit": 0,
+          "http": "HTTP/2 402 ",
+          "server": "Vercel",
+          "vercel_error": "DEPLOYMENT_DISABLED",
+          "reason": [
+            "DEPLOYMENT_DISABLED"
+          ]
+        },
+        {
+          "url": "https://sach.tranhatam.com/",
+          "exit": 0,
+          "http": "HTTP/2 402 ",
+          "server": "Vercel",
+          "vercel_error": "DEPLOYMENT_DISABLED",
+          "reason": [
+            "DEPLOYMENT_DISABLED"
+          ]
+        }
+      ]
+    }
+  },
+  "cloudflare": {
+    "versions": [
+      {
+        "s": "tranhatam-net",
+        "at": "2026-12-12T15:51:22.921208Z",
+        "deploy": "a537b43f-6a40-4ca1-992a-f3d2449b7eed",
+        "versions": [
+          [
+            "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "pay-iai-one",
+        "at": "2026-12-08T04:47:55.60161Z",
+        "deploy": "be4e2ee0-e69f-4be9-9c02-ab7ad8c8b872",
+        "versions": [
+          [
+            "d757094b-d792-48e9-af47-dfabda42d037",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "tranhatam-platforms-api",
+        "at": "2026-12-08T01:55:56.929233Z",
+        "deploy": "bed591f8-d887-435b-8ec5-fe917979b816",
+        "versions": [
+          [
+            "a5dce2d0-d526-4e3b-ade8-dbc4e91369af",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "iai-chot-viec-sepay",
+        "at": "2026-11-18T13:05:29.595004Z",
+        "deploy": "dd419017-4e68-457f-b639-ad844c03ab36",
+        "versions": [
+          [
+            "c5514113-460f-40d9-98e5-8aa57b3d1d2e",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "iai-ban-giao-sepay",
+        "at": "2026-11-18T13:05:37.662905Z",
+        "deploy": "d1383e99-61cf-48f2-b695-098bc57b00bc",
+        "versions": [
+          [
+            "cbd6ec2a-8bd2-43cd-96b6-000667af97f9",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "iai-goiviec-sepay",
+        "at": "2026-11-18T13:05:46.366025Z",
+        "deploy": "e2ed2f6c-1432-455a-9b15-90948c28bb6e",
+        "versions": [
+          [
+            "f93ec981-6a29-4d98-8a7b-61c506544999",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "iai-chot-viec",
+        "at": "2026-11-21T11:49:13.273538Z",
+        "deploy": "f42d6924-b878-4718-b179-2e254cf1c211",
+        "versions": [
+          [
+            "e14d333f-c3c5-4d1d-a4b2-483665a6c1e1",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "iai-ban-giao",
+        "at": "2026-11-21T11:46:52.997842Z",
+        "deploy": "17df5a31-127c-48e9-8930-9553599e9053",
+        "versions": [
+          [
+            "a17997fc-f239-437f-8973-38713eefac94",
+            100
+          ]
+        ]
+      },
+      {
+        "s": "iai-goiviec",
+        "at": "2026-11-21T11:48:08.572874Z",
+        "deploy": "82457bce-c5ab-4ef7-bd93-b1739970c013",
+        "versions": [
+          [
+            "d99edc34-c6dc-4fe3-9530-3d3280d0191c",
+            100
+          ]
+        ]
+      }
+    ],
+    "hosts": [
+      [
+        "pay.iai.one",
+        "pay-iai-one"
+      ],
+      [
+        "api.tranhatam.com",
+        "tranhatam-platforms-api"
+      ],
+      [
+        "sepay-chotviec.iai.one",
+        "iai-chot-viec-sepay"
+      ],
+      [
+        "sepay-bangiao.iai.one",
+        "iai-ban-giao-sepay"
+      ],
+      [
+        "sepay-goiviec.iai.one",
+        "iai-goiviec-sepay"
+      ]
+    ],
+    "plain_prefix": {
+      "isTHT": true,
+      "hasPrefix": true
+    },
+    "get": {
+      "utc": "2026-12-14T05:53:12.085201+00:00",
+      "checks": [
+        {
+          "url": "https://pay.iai.one/v1/webhooks/sepay/tranhatam",
+          "exit": 0,
+          "http": "HTTP/2 404 ",
+          "server": "cloudflare",
+          "vercel_error": null,
+          "reason": []
+        },
+        {
+          "url": "https://api.tranhatam.com/v1/payments/webhook",
+          "exit": 0,
+          "http": "HTTP/2 405 ",
+          "server": "cloudflare",
+          "vercel_error": null,
+          "reason": []
+        },
+        {
+          "url": "https://universe-app-staging.iai.one/api/v1/webhooks/sepay",
+          "exit": 0,
+          "http": "HTTP/2 401 ",
+          "server": "cloudflare",
+          "vercel_error": null,
+          "reason": []
+        },
+        {
+          "url": "https://sepay-goiviec.iai.one/webhook",
+          "exit": 0,
+          "http": "HTTP/2 405 ",
+          "server": "cloudflare",
+          "vercel_error": null,
+          "reason": []
+        },
+        {
+          "url": "https://sepay-bangiao.iai.one/webhook",
+          "exit": 0,
+          "http": "HTTP/2 405 ",
+          "server": "cloudflare",
+          "vercel_error": null,
+          "reason": []
+        },
+        {
+          "url": "https://sepay-chotviec.iai.one/webhook",
+          "exit": 0,
+          "http": "HTTP/2 405 ",
+          "server": "cloudflare",
+          "vercel_error": null,
+          "reason": []
+        }
+      ]
+    },
+    "web": {
+      "utc": "2026-12-14T06:06:33.360893+00:00",
+      "checks": [
+        {
+          "url": "https://tranhatam.net/api/config",
+          "http": "200",
+          "exit": 0,
+          "flags": {
+            "p5": true,
+            "p1": true,
+            "k1": true,
+            "k2": true,
+            "k3": true,
+            "k4": true,
+            "k5": true,
+            "bundle": true,
+            "p11": true
+          }
+        },
+        {
+          "url": "https://api.tranhatam.com/v1/payments/webhook?provider=sepay",
+          "http": "000",
+          "exit": 28
+        },
+        {
+          "url": "https://goiviec.iai.one/",
+          "http": "302",
+          "exit": 0
+        },
+        {
+          "url": "https://bangiao.iai.one/",
+          "http": "302",
+          "exit": 0
+        },
+        {
+          "url": "https://chotviec.iai.one/",
+          "http": "302",
+          "exit": 0
+        },
+        {
+          "url": "https://tranhatam.com/",
+          "http": "200",
+          "exit": 0
+        }
+      ]
+    },
+    "retry": {
+      "utc": "2026-12-14T06:06:57.433770+00:00",
+      "checks": [
+        {
+          "url": "https://api.tranhatam.com/v1/payments/webhook?provider=sepay",
+          "http": "405",
+          "redirect_host": null,
+          "exit": 0
+        },
+        {
+          "url": "https://goiviec.iai.one/",
+          "http": "302",
+          "redirect_host": "duongsaotoasang.cloudflareaccess.com",
+          "exit": 0
+        },
+        {
+          "url": "https://bangiao.iai.one/",
+          "http": "302",
+          "redirect_host": "duongsaotoasang.cloudflareaccess.com",
+          "exit": 0
+        },
+        {
+          "url": "https://chotviec.iai.one/",
+          "http": "302",
+          "redirect_host": "duongsaotoasang.cloudflareaccess.com",
+          "exit": 0
+        }
+      ]
+    },
+    "reconciliation_cron": [
+      [
+        [
+          "tranhatam-net",
+          1797031834520,
+          "2e2343f2-fd53-4c08-85b8-c54ab7851852",
+          [
+            "reconcile_check_failed",
+            "pay_iai_one_status_http_409"
+          ]
+        ]
+      ],
+      [
+        [
+          "tranhatam-net",
+          1797118234641,
+          "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+          [
+            "reconcile_check_failed",
+            "pay_iai_one_status_http_409"
+          ]
+        ]
+      ],
+      [
+        [
+          "tranhatam-net",
+          1797204635014,
+          "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+          [
+            "reconcile_check_failed",
+            "pay_iai_one_status_http_409"
+          ]
+        ]
+      ]
+    ],
+    "d1": [
+      {
+        "db": "pay-iai-one-prod",
+        "at": 1797227672741,
+        "columns": [
+          "tenant_id",
+          "site_id",
+          "amount",
+          "currency",
+          "paid_at",
+          "payment_status",
+          "fulfillment_status",
+          "format",
+          "signature_valid",
+          "processed",
+          "settlement",
+          "captures",
+          "debit",
+          "credit",
+          "refunds",
+          "cases",
+          "callbacks"
+        ],
+        "rows": [
+          [
+            "[tenant]",
+            "ms_tranhatam_net_20261208",
+            10000,
+            "VND",
+            "2026-12-08T08:57:20.277Z",
+            "paid",
+            "pending",
+            "PIO+8",
+            1,
+            1,
+            "done",
+            1,
+            10000,
+            10000,
+            0,
+            0,
+            null
+          ],
+          [
+            "[tenant]",
+            "ms_tranhatam_net_20261208",
+            10000,
+            "VND",
+            "2026-12-11T13:27:46.498Z",
+            "paid",
+            "pending",
+            "PIO+8",
+            1,
+            1,
+            "done",
+            1,
+            10000,
+            10000,
+            0,
+            0,
+            null
+          ],
+          [
+            "[tenant]",
+            "ms_tranhatam_net_20261208",
+            10000,
+            "VND",
+            null,
+            "created",
+            "pending",
+            "PIO+8",
+            null,
+            null,
+            null,
+            0,
+            0,
+            0,
+            0,
+            0,
+            null
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT i.tenant_id, i.site_id, i.amount,i.currency, i.paid_at,i.payment_status,i.fulfillment_status, CASE WHEN a.provider_order_id GLOB 'PIO????????' THEN 'PIO+8' ELSE 'other' END AS format, e.signature_valid,e.processed, s.status as settlement, count(distinct t.id) as captures, sum(case when l.entry_side='debit' then l.amount else 0 end) as debit,sum(case when l.entry_side='credit' then l.amount else 0 end) as credit, (select count(*) from refunds r where r.payment_intent_id=i.id) as refunds, (select count(*) from reconciliation_cases c where c.payment_intent_id=i.id) as cases, (select group_concat(status) from tranhatam_callback_outbox q where q.payment_intent_id=i.id) as callbacks FROM payment_intents i JOIN payment_attempts a ON a.payment_intent_id=i.id LEFT JOIN provider_events e ON e.provider_event_id=a.provider_transaction_id AND e.provider_code='sepay' LEFT JOIN sepay_settlement_outbox s ON s.payment_intent_id=i.id AND s.provider_event_id=e.provider_event_id LEFT JOIN ledger_transfers t ON t.source_ref_id=i.id AND t.transfer_type='payment_capture' AND t.transfer_status='posted' LEFT JOIN ledger_entries l ON l.transfer_id=t.id WHERE i.provider_code='sepay' AND i.amount=10000 AND i.created_at>='2026-12-07' GROUP BY i.id, a.id ORDER BY i.created_at LIMIT 25"
+      },
+      {
+        "db": "pay-iai-one-prod",
+        "at": 1797227673985,
+        "columns": [
+          "tenant_id",
+          "event_type",
+          "signature_valid",
+          "processed",
+          "received_at",
+          "has_error"
+        ],
+        "rows": [
+          [
+            "[tenant]",
+            "sepay:in",
+            1,
+            1,
+            "2026-12-11T13:27:46.498Z",
+            0
+          ],
+          [
+            "[tenant]",
+            "sepay:in",
+            1,
+            1,
+            "2026-12-08T08:57:20.277Z",
+            0
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT tenant_id,event_type,signature_valid,processed,received_at,error_detail IS NOT NULL AS has_error FROM provider_events WHERE provider_code='sepay' AND received_at>='2026-12-07' ORDER BY received_at DESC LIMIT 15"
+      },
+      {
+        "db": "iai-chot-viec",
+        "at": 1797227675276,
+        "columns": [
+          "product_id",
+          "amount",
+          "state",
+          "paid_at",
+          "payment_provider",
+          "len",
+          "events",
+          "grants"
+        ],
+        "rows": [
+          [
+            "kit",
+            490000,
+            "paid",
+            1795008152629,
+            "sepay",
+            16,
+            1,
+            0
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT o.product_id,o.amount,o.state,o.paid_at,o.payment_provider, length(o.order_code) AS len, count(distinct e.reference) AS events, count(distinct a.id) AS grants FROM orders o LEFT JOIN payment_events e ON o.id=e.order_id AND o.amount=e.amount LEFT JOIN entitlements a ON a.order_id=o.id WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id LIMIT 15"
+      },
+      {
+        "db": "iai-ban-giao",
+        "at": 1797227676590,
+        "columns": [
+          "product_id",
+          "amount",
+          "status",
+          "mode",
+          "paid_at",
+          "len",
+          "event_status",
+          "events",
+          "same_time_grants"
+        ],
+        "rows": [
+          [
+            "kit",
+            490000,
+            "paid",
+            "live",
+            1795009200000,
+            18,
+            "matched",
+            1,
+            0
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT o.product_id,o.amount,o.status,o.mode,o.paid_at,length(o.payment_code) as len,e.status AS event_status, count(distinct e.event_key) AS events,(SELECT count(*) FROM entitlements a WHERE a.user_id=o.user_id AND a.product_id=o.product_id AND a.mode=o.mode AND a.project_id IS o.project_id AND a.created_at=o.paid_at) AS same_time_grants FROM orders o LEFT JOIN payment_events e ON o.id=e.order_id AND e.amount=o.amount WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id,e.status LIMIT 15"
+      },
+      {
+        "db": "iai-goiviec",
+        "at": 1797227677895,
+        "columns": [
+          "plan_id",
+          "amount",
+          "status",
+          "is_demo",
+          "paid_at",
+          "fulfilled_at",
+          "payment_provider",
+          "len",
+          "events",
+          "ledger_rows"
+        ],
+        "rows": [
+          [
+            "kit",
+            490000,
+            "paid",
+            0,
+            "2026-11-18T14:14:01.475Z",
+            "2026-11-18T14:14:01.554Z",
+            "sepay",
+            16,
+            1,
+            1
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT o.plan_id,o.amount,o.status,o.is_demo,o.paid_at,o.fulfilled_at,o.payment_provider,length(o.order_code) as len,count(distinct e.reference) AS events, count(distinct l.id) AS ledger_rows FROM orders o LEFT JOIN sepay_events e ON o.id=e.order_id LEFT JOIN ledger l ON l.order_id=o.id AND l.amount=o.amount WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id LIMIT 15"
+      },
+      {
+        "db": "tranhatam-core",
+        "at": 1797227679281,
+        "columns": [
+          "payment_provider",
+          "status",
+          "n",
+          "last_at"
+        ],
+        "rows": [],
+        "writes": 0,
+        "sql": "SELECT payment_provider, status, count(*) AS n, max(created_at) AS last_at FROM orders WHERE lower(payment_provider) LIKE '%sepay%' GROUP BY payment_provider,status LIMIT 12"
+      },
+      {
+        "db": "pay-iai-one-prod",
+        "at": 1797227732119,
+        "columns": [
+          "cases"
+        ],
+        "rows": [
+          [
+            0
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT count(*) AS cases FROM reconciliation_cases WHERE provider_code='sepay' AND created_at>='2026-12-07'"
+      },
+      {
+        "db": "pay-iai-one-prod",
+        "at": 1797227733420,
+        "columns": [
+          "intents",
+          "paid",
+          "pio",
+          "site_id",
+          "currency"
+        ],
+        "rows": [
+          [
+            3,
+            2,
+            3,
+            "ms_tranhatam_net_20261208",
+            "VND"
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT count(*) AS intents, sum(i.payment_status='paid') AS paid, sum(a.provider_order_id GLOB 'PIO????????') AS pio, i.site_id, i.currency FROM payment_intents i JOIN payment_attempts a ON i.id=a.payment_intent_id WHERE i.provider_code='sepay' GROUP BY i.site_id,i.currency LIMIT 20"
+      },
+      {
+        "db": "iai-ban-giao",
+        "at": 1797227734698,
+        "columns": [
+          "product_id",
+          "mode",
+          "status",
+          "grants_same_user_product_mode",
+          "also_same_project"
+        ],
+        "rows": [
+          [
+            "kit",
+            "live",
+            "paid",
+            1,
+            1
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT o.product_id,o.mode,o.status, count(distinct a.id) as grants_same_user_product_mode, count(distinct CASE WHEN a.project_id IS o.project_id THEN a.id END) AS also_same_project FROM orders o LEFT JOIN entitlements a ON a.user_id=o.user_id AND a.product_id=o.product_id AND a.mode=o.mode WHERE o.amount=490000 AND o.paid_at IS NOT NULL GROUP BY o.id LIMIT 8"
+      },
+      {
+        "db": "iai-chot-viec",
+        "at": 1797227736111,
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "audit_events"
+          ]
+        ],
+        "writes": 0,
+        "sql": "SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE '%kit%' OR name LIKE '%download%' OR name LIKE '%access%' OR name LIKE '%audit%')"
+      },
+      {
+        "db": "tranhatam-core",
+        "at": 1797227737405,
+        "columns": [
+          "provider",
+          "status",
+          "orders"
+        ],
+        "rows": [],
+        "writes": 0,
+        "sql": "SELECT provider,status,count(*) AS orders FROM payments WHERE provider='sepay' GROUP BY provider,status"
+      },
+      {
+        "db": "tranhatam-net",
+        "sql": "SELECT o.sku,o.amount,o.status,o.created_at,o.paid_at,o.delivered_at,o.refunded_at, (select group_concat(kind || '/' || amount || '/' || reconciled) FROM ledger_entries l WHERE l.order_id=o.id) AS kind_amt_reconciled,(select group_concat(status) FROM entitlements a WHERE a.source_order=o.id) AS access,(select count(*) from refunds r where r.order_id=o.id) AS refunds,(select group_concat(day || '/' || result) from reconciliation_rows v where v.order_id=o.id) AS recon FROM orders o WHERE o.sku='test-10k' AND o.paid_at IS NOT NULL ORDER BY o.created_at DESC LIMIT 5",
+        "at": 1797227996996,
+        "columns": [
+          "sku",
+          "amount",
+          "status",
+          "created_at",
+          "paid_at",
+          "delivered_at",
+          "refunded_at",
+          "kind_amt_reconciled",
+          "access",
+          "refunds",
+          "recon"
+        ],
+        "rows": [
+          [
+            "test-10k",
+            10000,
+            "refunded",
+            "2026-12-11T13:26:17.617Z",
+            "2026-12-11T13:27:46.498Z",
+            "2026-12-11T13:28:35.947Z",
+            "2026-12-11T13:33:03.259Z",
+            "thu/10000/0,hoan/10000/0",
+            "locked",
+            1,
+            "2026-12-12/check_failed,2026-12-13/check_failed,2026-12-14/check_failed"
+          ]
+        ],
+        "writes": 0
+      },
+      {
+        "db": "tranhatam-net",
+        "sql": "SELECT day,checked,mismatches FROM reconciliation_runs ORDER BY day DESC LIMIT 5",
+        "at": 1797227998409,
+        "columns": [
+          "day",
+          "checked",
+          "mismatches"
+        ],
+        "rows": [
+          [
+            "2026-12-14",
+            2,
+            1
+          ],
+          [
+            "2026-12-13",
+            2,
+            1
+          ],
+          [
+            "2026-12-12",
+            2,
+            1
+          ]
+        ],
+        "writes": 0
+      },
+      {
+        "db": "tranhatam-net",
+        "sql": "SELECT status, provider,provider_ref GLOB 'PIO????????' AS is_order_code, provider_ref GLOB 'FT*' AS is_bank_ref, payment_session_key=id AS is_initial_session, json_valid(instructions) AS has_instructions FROM orders WHERE sku='test-10k' AND paid_at LIKE '2026-12-11%'",
+        "at": 1797228122854,
+        "columns": [
+          "status",
+          "provider",
+          "is_order_code",
+          "is_bank_ref",
+          "is_initial_session",
+          "has_instructions"
+        ],
+        "rows": [
+          [
+            "refunded",
+            "pay-iai-one",
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "writes": 0
+      },
+      {
+        "db": "tranhatam-net",
+        "sql": "SELECT count(*) as n, sum(json_extract(instructions,'$.transferNote') GLOB 'PIO????????') AS pio_note, sum(json_extract(instructions,'$.kind')='bank_transfer') as qr FROM orders WHERE provider='pay-iai-one' AND status IN ('paid','refunded')",
+        "at": 1797228252454,
+        "rows": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "columns": [
+          "n",
+          "pio_note",
+          "qr"
+        ],
+        "writes": 0
+      },
+      {
+        "db": "tranhatam-net",
+        "sql": "SELECT CASE WHEN sku='test-10k' OR source='admin-test' THEN 'internal' ELSE 'other' END AS category, status, count(*) AS n, SUM(CASE WHEN paid_at IS NOT NULL THEN 1 ELSE 0 END) AS has_paid FROM orders GROUP BY category,status",
+        "at": 1797228721026,
+        "rows": [
+          [
+            "internal",
+            "expired",
+            1,
+            0
+          ],
+          [
+            "internal",
+            "refunded",
+            1,
+            1
+          ]
+        ],
+        "columns": [
+          "category",
+          "status",
+          "n",
+          "has_paid"
+        ],
+        "writes": 0
+      }
+    ]
+  },
+  "supabase": [
+    {
+      "query": "SELECT now() AS at,count(*) filter (where status='pending' and expires_at>now()) as active_pending, count(*) filter (where status='pending' and expires_at IS NULL) as undated_pending, count(*) filter (where status='pending' and expires_at<=now()) as expired_pending, count(*) filter (where status='paid' and NOT EXISTS (select 1 from public.deliveries d where d.order_id=o.id)) as paid_no_delivery, count(*) filter(where status='delivered') as delivered, count(*) filter(where order_code like 'THT%' and status='pending' and expires_at>now()) as active_tht FROM public.orders o WHERE channel='vietqr'",
+      "rows": [
+        {
+          "at": "2026-12-14 06:11:25.939745+00",
+          "active_pending": 0,
+          "undated_pending": 0,
+          "expired_pending": 55,
+          "paid_no_delivery": 0,
+          "delivered": 2,
+          "active_tht": 0
+        }
+      ]
+    },
+    {
+      "query": "SELECT p.status, count(distinct p.id) as skus, count(distinct o.id) as orders, count(distinct o.id) FILTER (WHERE o.paid_at IS NOT NULL) AS paid, max(p.price_vnd) FILTER (WHERE p.slug='thuc-hanh-01-doc-thanh-viec') AS first_price FROM public.products p LEFT JOIN public.order_items i ON i.product_id=p.id LEFT JOIN public.orders o ON o.id=i.order_id WHERE p.slug LIKE 'thuc-hanh-%' GROUP BY p.status",
+      "rows": [
+        {
+          "status": "pending_approval",
+          "skus": 11,
+          "orders": 1,
+          "paid": 0,
+          "first_price": 99000
+        }
+      ]
+    },
+    {
+      "query": "SELECT p.status, count(*) AS n, count(*) FILTER(WHERE p.created_at>=timestamp with time zone '2026-12-04 00:00+07:00') AS since_cutover, count(*) FILTER (WHERE p.status='matched' AND NOT EXISTS (SELECT 1 FROM public.deliveries d WHERE d.order_id=p.order_id)) AS matched_no_delivery FROM public.payments p WHERE p.provider='sepay' GROUP BY p.status",
+      "rows": [
+        {
+          "status": "matched",
+          "n": 2,
+          "since_cutover": 0,
+          "matched_no_delivery": 0
+        },
+        {
+          "status": "unmatched",
+          "n": 2,
+          "since_cutover": 0,
+          "matched_no_delivery": 0
+        }
+      ]
+    },
+    {
+      "query": "SELECT o.status,o.amount_vnd, o.expires_at < now() AS past_due, count(distinct o.id) AS n, count(distinct p.id) AS verified, count(distinct d.order_id) AS delivered FROM public.orders o JOIN public.order_items i ON i.order_id=o.id JOIN public.products pr ON pr.id=i.product_id LEFT JOIN public.payments p ON p.order_id=o.id AND p.status='matched' LEFT JOIN public.deliveries d ON d.order_id=o.id WHERE pr.slug LIKE 'thuc-hanh-%' GROUP BY o.status, o.amount_vnd, o.expires_at < now()",
+      "rows": [
+        {
+          "status": "pending",
+          "amount_vnd": 99000,
+          "past_due": true,
+          "n": 1,
+          "verified": 0,
+          "delivered": 0
+        }
+      ]
+    },
+    {
+      "query": "SELECT date(received_at at time zone 'Asia/Ho_Chi_Minh') AS day, amount_vnd, order_id is not null AS has_order, (transfer_content ~* 'THT[0-9A-Z]{8}') AS has_tht, count(*) AS n FROM public.payments WHERE provider='sepay' AND status='unmatched' GROUP BY 1,2,3,4 ORDER BY day DESC",
+      "rows": [
+        {
+          "day": "2026-11-12",
+          "amount_vnd": 740000,
+          "has_order": false,
+          "has_tht": false,
+          "n": 1
+        },
+        {
+          "day": "2026-10-28",
+          "amount_vnd": 8000000,
+          "has_order": false,
+          "has_tht": false,
+          "n": 1
+        }
+      ]
+    }
+  ],
+  "mail": {
+    "order_id_search": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "proof": false
+  },
+  "test_receipts": {
+    "gateway": [
+      " ✓ tests/sepay-unit.test.ts (27 tests) 201ms",
+      " ✓ tests/tranhatam-sepay.test.ts (29 tests) 226ms",
+      " ✓ tests/sepay-settlement-recovery.test.ts (37 tests) 354ms",
+      " ✓ tests/sepay-checkout.test.ts (61 tests) 485ms",
+      " Test Files  4 passed (4)",
+      "      Tests  154 passed (154)",
+      "   Duration  819ms (transform 744ms, setup 0ms, import 951ms, tests 1.27s, environment 0ms)",
+      ""
+    ],
+    "shop_chotcoc": [
+      {
+        "sha": "86904bb9ca421c799b7556a692139b1bea0eea5e",
+        "exit": 0,
+        "checks": [
+          "# tests 24",
+          "# pass 24",
+          "# fail 0",
+          "# cancelled 0",
+          "# skipped 0",
+          "# todo 0"
+        ]
+      },
+      {
+        "sha": "d067fd632d182a52da93c54d8d0d59d114b16288",
+        "exit": 0,
+        "checks": [
+          "# pass 6"
+        ]
+      }
+    ],
+    "other": [
+      [
+        "IAI Gói Việc",
+        [
+          "--experimental-strip-types",
+          "--test",
+          "tests/sepay.test.mjs"
+        ],
+        0,
+        [
+          "ℹ tests 23",
+          "ℹ pass 23",
+          "ℹ fail 0",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0"
+        ]
+      ],
+      [
+        "IAI Chốt Việc",
+        [
+          "--experimental-strip-types",
+          "--test",
+          "scripts/test-sepay.mjs"
+        ],
+        0,
+        [
+          "ℹ tests 27",
+          "ℹ pass 27",
+          "ℹ fail 0",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0"
+        ]
+      ],
+      [
+        "IAI Bàn Giao",
+        [
+          "--experimental-strip-types",
+          "--test",
+          "tests/backend.test.mjs"
+        ],
+        0,
+        [
+          "ℹ tests 29",
+          "ℹ pass 29",
+          "ℹ fail 0",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0"
+        ]
+      ],
+      [
+        "universe-iai-v5.1-ga",
+        [
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_genesis_pilot"
+        ],
+        0,
+        [
+          "Ran 3 tests in 1.482s",
+          "OK"
+        ]
+      ]
+    ],
+    "tht": [
+      "_worktrees/tranhatam-pay-e2e-20261204",
+      0,
+      [
+        " ✓ tests/unit/sepay-production-account.test.mjs (4 tests) 6ms",
+        " ✓ tests/unit/sepay-transport.test.mjs (8 tests) 22ms",
+        " Test Files  2 passed (2)",
+        "      Tests  12 passed (12)"
+      ]
+    ],
+    "sach": [
+      "_worktrees/sach-thuc-hanh-20261203/apps/store",
+      0,
+      [
+        " ✓ test/vietqr.test.ts (15 tests) 6ms",
+        " ✓ test/order-code.test.ts (6 tests) 17ms",
+        " ✓ test/order-idempotency.test.ts (5 tests) 3ms",
+        " ✓ test/founder-test.test.ts (5 tests) 9ms",
+        " ✓ test/sepay-hmac.test.ts (6 tests) 4ms",
+        " ✓ test/sepay-webhook.test.ts (48 tests) 32ms",
+        " ✓ test/orders-route.test.ts (22 tests) 39ms",
+        " ✓ test/sepay-route.test.ts (10 tests) 17ms",
+        " Test Files  8 passed (8)",
+        "      Tests  117 passed (117)"
+      ]
+    ],
+    "thtnet": {
+      "before": {
+        "exit": 1,
+        "passed": 20,
+        "failed": 6,
+        "total": 26
+      },
+      "after_1": {
+        "exit": 0,
+        "passed": 26,
+        "total": 26
+      },
+      "after_final": {
+        "chunk_id": "ac261f",
+        "wall_time_seconds": 26.382005209,
+        "exit_code": 0,
+        "original_token_count": 169,
+        "output": "$ pnpm typecheck && pnpm build && pnpm test && pnpm worker:check && pnpm guardian && pnpm queue:check\n$ tsc -p tsconfig.json\n$ pnpm --filter @tht/web build\n$ astro build\n13:09:24 [build] 32 page(s) built in 303ms\n$ vitest run\n Test Files  69 passed (69)\n      Tests  372 passed (372)\n$ wrangler deploy --env=\"\" --dry-run --outdir dist/worker\n✨ Read 110 files from the assets directory ~/.codex/worktrees/sepay-f05-20261214/Tranhatam.net/apps/web/dist\n--dry-run: exiting now.\n$ node scripts/guardian-check.ts\nguardian: quét 36 file, 0 vi phạm\n$ python3 plan/ops/queue/check_queue.py && python3 plan/ops/queue/test_check_queue.py\nRan 9 tests in 3.931s\nOK\n"
+      },
+      "model": {
+        "chunk_id": "c5eae3",
+        "wall_time_seconds": 7.659881958,
+        "exit_code": 0,
+        "original_token_count": 50,
+        "output": "...............................xx.x............................................\n----------------------------------------------------------------------\nRan 79 tests in 7.709s\n\nOK (expected failures=3)\n"
+      },
+      "patch_sha256": "cb4723fa0f2b5b4933086df15cff7f1bda26eb467dd438349600a9e7e592f10d",
+      "applied_matches": {
+        "tests/t1-doi-soat.test.ts": "95b60a27d175c79384287793567b51732bda68677e1190b7e7fe8c0e4d3363ed",
+        "tests/t1-pay-iai-one.test.ts": "3573e7aab97dcfebb2003dac1fab18ec6e8aac7ffca83be6d46a6066039853e7",
+        "apps/api/src/providers/pay-iai-one.ts": "6d270c64234563c1f7e0efa0a1b6b2d77262bfc472f116682623530844882ec9",
+        "apps/api/src/teams/t1/reconcile.ts": "e7630f9b62e79748cf473fa291055f10e4c8dcea9b08144b74305db01e328ef3"
+      },
+      "check_apply_and_reverse": 0
+    }
+  }
+}

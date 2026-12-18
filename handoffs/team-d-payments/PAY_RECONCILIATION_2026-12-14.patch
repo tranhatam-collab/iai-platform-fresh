@@ -1,0 +1,111 @@
+diff --git a/src/index.ts b/src/index.ts
+index b379553..820d995 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1318,14 +1318,20 @@ export default {
+           return json({ ok: false, code: "RECONCILIATION_CASE_NOT_FOUND", message: "Reconciliation case not found." }, 404);
+         }
+ 
++        // The case's foreign key owns the link. Evidence is descriptive and never authorizes a read.
+         const payment = caseDetail.payment_intent_id
+-          ? await getPaymentByInternalOrderId(db, caseDetail.evidence_json.internal_order_id ? String(caseDetail.evidence_json.internal_order_id) : "")
++          ? await getPaymentById(db, caseDetail.payment_intent_id)
+           : null;
++        if (payment && payment.tenant_id !== caseTenantId) {
++          return json({ ok: false, code: "RECONCILIATION_CASE_NOT_FOUND", message: "Reconciliation case not found." }, 404);
++        }
++        const evidence = { ...caseDetail.evidence_json };
++        if (!payment || evidence.internal_order_id !== payment.internal_order_id) delete evidence.internal_order_id;
+         const auditLogs = await listAuditLogsByTarget(db, "reconciliation_case", caseId, 100);
+ 
+         return json({
+           ok: true,
+-          case: caseDetail,
++          case: { ...caseDetail, evidence_json: evidence },
+           payment,
+           audit_logs: auditLogs
+         });
+diff --git a/tests/f01-review-gaps.test.ts b/tests/f01-review-gaps.test.ts
+index df1398d..215e7d8 100644
+--- a/tests/f01-review-gaps.test.ts
++++ b/tests/f01-review-gaps.test.ts
+@@ -17,9 +17,7 @@
+  * the fixture's database handle. Each refusal sits beside a positive control: the same request succeeds with the
+  * right key/parameters, so "refuse everything" cannot pass.
+  *
+- * The describe block named "KNOWN OPEN" holds assertions the current source does NOT satisfy (another tenant's
+- * data inside a 200 body). They are written with it.fails: green today, red (unexpected pass) the day the source
+- * is fixed, at which point they become plain tests.
++ * Embedded resources are checked independently of the outer request status.
+  */
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { sha256Hex } from "../src/lib/utils";
+@@ -226,7 +224,7 @@ interface ReadRoute {
+   /** Ids of the records in a 200 body. */
+   items(body: Body): string[];
+   own(who: Who): string[];
+-  /** The source lists every tenant's provider events in this body (see KNOWN OPEN); they are checked there. */
++  /** The embedded provider events have dedicated isolation checks below. */
+   knownOpenProviderEvents?: boolean;
+ }
+ 
+@@ -1141,23 +1139,11 @@ describe("POST /v1/checkout/sessions: a second tenant/site elsewhere in the requ
+   });
+ });
+ 
+-// ── KNOWN OPEN ───────────────────────────────────────────────────────────────────────────────────────────────────
+-
+-// The three provider_events cases below were open on the deployed source and are closed by 7c8de31 (plain `it` now).
+-// Only the reconciliation-case one is still open and stays `it.fails`.
+-describe("KNOWN OPEN: another tenant's data inside a 200 body (the source does not satisfy these yet)", () => {
+-  /**
+-   * it.fails passes while the assertion throws. A broken setup must not count as that expected failure, so the
+-   * request is made outside expect() and anything unexpected yields an empty list: the assertion then holds and
+-   * it.fails reports the test as failed.
+-   */
++describe("Tenant isolation of embedded resources", () => {
+   async function foreignMarkersIn(path: string, scope: string, pick: (body: Body) => unknown): Promise<string[]> {
+-    try {
+-      const res = await get(path, await key("a", [scope]));
+-      return res.status === 200 ? leaked(pick(res.body), "a") : [];
+-    } catch (_error) {
+-      return [];
+-    }
++    const res = await get(path, await key("a", [scope]));
++    expect(res.status).toBe(200);
++    return leaked(pick(res.body), "a");
+   }
+ 
+   it("GET /v1/payments/{id}: provider_events holds only events of the payment's own tenant", async () => {
+@@ -1172,7 +1158,7 @@ describe("KNOWN OPEN: another tenant's data inside a 200 body (the source does n
+     expect(await foreignMarkersIn("/v1/finance/drilldown?payment_intent_id=pi_a1", PAYMENTS_READ, (body) => body.provider_events)).toEqual([]);
+   });
+ 
+-  it.fails("GET /v1/reconciliation/cases/{id}: the embedded payment is never another tenant's (a case whose evidence_json.internal_order_id names a foreign order)", async () => {
++  it("GET /v1/reconciliation/cases/{id}: the embedded payment is never another tenant's (a case whose evidence_json.internal_order_id names a foreign order)", async () => {
+     // Seeded directly: no route of the current source writes evidence_json.internal_order_id.
+     f.d1.sql
+       .prepare(
+@@ -1180,7 +1166,21 @@ describe("KNOWN OPEN: another tenant's data inside a 200 body (the source does n
+          VALUES ('case_a_evidence', ?, 'REC-A-EVIDENCE', 'manual_investigation', 'open', 'high', 'pi_a1', 'seeded case', '{"internal_order_id":"ord-b1"}', ?, ?)`
+       )
+       .run(siteIds("site-a1").tenantId, NOW, NOW);
+-    expect(await foreignMarkersIn(`/v1/reconciliation/cases/case_a_evidence?${pair("a")}`, RECON_READ, (body) => body.payment)).toEqual([]);
++    const res = await get(`/v1/reconciliation/cases/case_a_evidence?${pair("a")}`, await key("a", [RECON_READ]));
++    expect(res.status).toBe(200);
++    expect(res.body.payment.id).toBe("pi_a1");
++    expect(res.body.payment.internal_order_id).toBe("ord-a1");
++    expect(leaked(res.body, "a")).toEqual([]);
++  });
++
++  it("rejects a case linked to a payment outside its tenant", async () => {
++    f.d1.sql.prepare("UPDATE reconciliation_cases SET payment_intent_id = ? WHERE id = ?").run("pi_b1", "case_a");
++    const auth = await key("a", [RECON_READ]);
++    const res = await get(`/v1/reconciliation/cases/case_a?${pair("a")}`, auth);
++    const missing = await get(`/v1/reconciliation/cases/case_nope?${pair("a")}`, auth);
++    expect(res.status).toBe(404);
++    expect(res.body).toEqual(missing.body);
++    expect(leaked(res.body,"a")).toEqual([]);
+   });
+ 
+   it("control for the block above: the same requests answer 200 with the caller's own record, and the rest of the body holds nothing foreign", async () => {

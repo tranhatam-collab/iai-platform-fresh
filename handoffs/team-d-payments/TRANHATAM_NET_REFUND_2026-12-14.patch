@@ -1,0 +1,351 @@
+diff --git a/apps/api/src/teams/t1/lifecycle.ts b/apps/api/src/teams/t1/lifecycle.ts
+index fd9612b..43e50d1 100644
+--- a/apps/api/src/teams/t1/lifecycle.ts
++++ b/apps/api/src/teams/t1/lifecycle.ts
+@@ -4,7 +4,7 @@ import { HttpError } from "../../lib/http";
+ import { newOrderId, nowIso, randomCode, sha256Hex } from "../../lib/util";
+ import { emailProvider } from "../../providers/email";
+ import { paymentProvider } from "../../providers/payment";
+-import { recordLedgerEntry } from "./ledger";
++import { vnWeekStart } from "./ledger";
+ import { renewalDueTemplate, renewalInvoiceTemplate, renewalLateTemplate } from "./templates";
+ 
+ const DAY_MS = 24 * 3600 * 1000;
+@@ -31,6 +31,7 @@ export async function recordRefund(
+     .bind(orderId)
+     .first<RefundOrder>();
+   if (!order) throw new HttpError(404, "not_found");
++  if (!Number.isSafeInteger(input.amountVnd) || input.amountVnd <= 0) throw new HttpError(400, "invalid_amount");
+   const oneTime = isOneTimeSku(order.sku);
+   if (!order.paid_at || !(isP5Sku(order.sku) || order.sku === "test-10k" || oneTime)) throw new HttpError(409, "order_not_paid");
+   // Hoàn mua một lần lớn hơn 2 triệu đồng (Deep 3.900.000đ) đi qua hộp phê duyệt: chỉ ghi khi đã có mục được duyệt.
+@@ -45,59 +46,13 @@ export async function recordRefund(
+ 
+   // Hoàn theo dòng (mua kèm): dòng phải thuộc đơn, trần là giá dòng trừ phần đã hoàn của dòng đó.
+   const lineSku = input.sku ?? null;
+-  if (lineSku) {
++  let lineAmount = order.amount;
++  if (lineSku !== null) {
+     const line = await env.DB.prepare("SELECT amount FROM order_lines WHERE order_id = ? AND sku = ?")
+       .bind(orderId, lineSku)
+       .first<{ amount: number }>();
+     if (!line && order.sku !== lineSku) throw new HttpError(404, "line_not_found");
+-    const lineAmount = line?.amount ?? order.amount;
+-    const refundedRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ? AND sku = ?")
+-      .bind(orderId, lineSku)
+-      .first<{ total: number }>();
+-    const lineRefunded = refundedRow?.total ?? 0;
+-    if (lineRefunded + input.amountVnd > lineAmount) throw new HttpError(409, "refund_exceeds_paid");
+-
+-    const refundId = crypto.randomUUID();
+-    const at = now.toISOString();
+-    const inserted = await env.DB.prepare(
+-      `INSERT INTO refunds (id, order_id, amount, reason, created_at, sku)
+-       SELECT ?, ?, ?, ?, ?, ?
+-       WHERE (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ? AND sku = ?) <= ?`,
+-    )
+-      .bind(refundId, order.id, input.amountVnd, input.reason, at, lineSku, input.amountVnd, order.id, lineSku, lineAmount)
+-      .run();
+-    if (!inserted.meta.changes) throw new HttpError(409, "refund_exceeds_paid");
+-
+-    await recordLedgerEntry(env, {
+-      id: `hoan:${refundId}`,
+-      kind: "hoan",
+-      amount: input.amountVnd,
+-      source: "refund",
+-      orderId: order.id,
+-      note: `${lineSku}: ${input.reason}`,
+-      occurredAt: at,
+-    });
+-
+-    if (lineRefunded + input.amountVnd === lineAmount) {
+-      // Dòng đã hoàn hết: chỉ khóa quyền của dòng đó, quyền các dòng khác giữ nguyên. Bundle khóa cả năm kit.
+-      const skus = grantedSkus(lineSku);
+-      await env.DB.prepare(`UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ? AND sku IN (${skus.map(() => "?").join(",")})`)
+-        .bind(at, order.id, ...skus)
+-        .run();
+-    }
+-
+-    const totalRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ?")
+-      .bind(order.id)
+-      .first<{ total: number }>();
+-    const totalAfter = totalRow?.total ?? 0;
+-    const locked = totalAfter === order.amount;
+-    if (locked) {
+-      await env.DB.batch([
+-        env.DB.prepare("UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?").bind(at, order.id),
+-        env.DB.prepare("UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ?").bind(at, order.id),
+-      ]);
+-    }
+-    return { refundId, locked, remainingVnd: order.amount - totalAfter };
++    lineAmount = line?.amount ?? order.amount;
+   }
+ 
+   const paidRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ?")
+@@ -128,38 +83,53 @@ export async function recordRefund(
+ 
+   const refundId = crypto.randomUUID();
+   const at = now.toISOString();
+-  // Kiểm tra tổng ngay trong câu INSERT để hai thao tác quản trị cùng lúc không vượt số đã trả.
+-  const inserted = await env.DB.prepare(
+-    `INSERT INTO refunds (id, order_id, amount, reason, created_at)
+-     SELECT ?, ?, ?, ?, ?
+-     WHERE (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ?) <= ?`,
+-  )
+-    .bind(refundId, order.id, input.amountVnd, input.reason, at, input.amountVnd, order.id, refundCapVnd)
+-    .run();
+-  if (!inserted.meta.changes) throw new HttpError(409, "refund_exceeds_paid");
+-
+-  // Dòng hoàn vào sổ cái; người đối soát bật cờ reconciled khi khớp sao kê.
+-  await recordLedgerEntry(env, {
+-    id: `hoan:${refundId}`,
+-    kind: "hoan",
+-    amount: input.amountVnd,
+-    source: "refund",
+-    orderId: order.id,
+-    note: input.reason,
+-    occurredAt: at,
+-  });
+-
+-  const totalRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ?")
+-    .bind(order.id)
+-    .first<{ total: number }>();
+-  const totalAfter = totalRow?.total ?? alreadyRefunded + input.amountVnd;
+-  const locked = totalAfter === order.amount;
+-  if (locked) {
+-    await env.DB.batch([
+-      env.DB.prepare("UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?").bind(at, order.id),
+-      env.DB.prepare("UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ?").bind(at, order.id),
+-    ]);
++  // D1 thực hiện cả batch trong một giao dịch. Dùng id vừa tạo để chặn mọi
++  // thay đổi phía sau nếu yêu cầu đến sau đã vượt trần của đơn hoặc của dòng.
++  const statements = [
++    env.DB.prepare(
++      `INSERT INTO refunds (id, order_id, amount, reason, created_at, sku)
++       SELECT ?, ?, ?, ?, ?, ?
++       WHERE (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ?) <= ?
++         AND (? IS NULL OR (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ? AND sku = ?) <= ?)`,
++    ).bind(
++      refundId, order.id, input.amountVnd, input.reason, at, lineSku,
++      input.amountVnd, order.id, refundCapVnd, lineSku, input.amountVnd, order.id, lineSku, lineAmount,
++    ),
++    // Chỉ đối soát dòng hoàn sau khi khớp sao kê.
++    env.DB.prepare(
++      `INSERT INTO ledger_entries (id, week, kind, amount, currency, source, order_id, note, occurred_at, reconciled, created_at)
++       SELECT ?, ?, 'hoan', amount, 'VND', 'refund', order_id, ?, created_at, 0, ?
++       FROM refunds WHERE id = ?`,
++    ).bind(`hoan:${refundId}`, vnWeekStart(at), lineSku ? `${lineSku}: ${input.reason}` : input.reason, at, refundId),
++  ];
++  if (lineSku) {
++    const skus = grantedSkus(lineSku);
++    statements.push(
++      env.DB.prepare(
++        `UPDATE entitlements SET status = 'locked', suspended_at = ?
++         WHERE source_order = ? AND sku IN (${skus.map(() => "?").join(",")})
++           AND EXISTS (SELECT 1 FROM refunds WHERE id = ?)
++           AND (SELECT SUM(amount) FROM refunds WHERE order_id = ? AND sku = ?) = ?`,
++      ).bind(at, order.id, ...skus, refundId, order.id, lineSku, lineAmount),
++    );
+   }
++  statements.push(
++    env.DB.prepare(
++      `UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?
++       AND EXISTS (SELECT 1 FROM refunds WHERE id = ?)
++       AND (SELECT SUM(amount) FROM refunds WHERE order_id = ?) = amount`,
++    ).bind(at, order.id, refundId, order.id),
++    env.DB.prepare(
++      `UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ?
++       AND EXISTS (SELECT 1 FROM refunds WHERE id = ?)
++       AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'refunded')`,
++    ).bind(at, order.id, refundId, order.id),
++    env.DB.prepare("SELECT SUM(amount) AS total FROM refunds WHERE order_id = ?").bind(order.id),
++  );
++  const results = await env.DB.batch<{ total: number }>(statements);
++  if (!results[0].meta.changes) throw new HttpError(409, "refund_exceeds_paid");
++  const totalAfter = results[results.length - 1].results[0].total;
++  const locked = totalAfter === order.amount;
+   return { refundId, locked, remainingVnd: order.amount - totalAfter };
+ }
+ 
+diff --git a/apps/api/src/teams/t1/orders.ts b/apps/api/src/teams/t1/orders.ts
+index 3755047..f657d1f 100644
+--- a/apps/api/src/teams/t1/orders.ts
++++ b/apps/api/src/teams/t1/orders.ts
+@@ -367,8 +367,8 @@ export async function advanceOrder(env: Env, orderId: string): Promise<void> {
+     const provider = paymentProvider(env);
+     if (!provider) return;
+     const paid = await paidSessionChecks(env, provider, order);
+-    // Số tiền cổng báo khác số tiền đơn thì không cấp quyền; để người đối soát.
+-    const match = paid.find((p) => p.check.amountVnd === undefined || p.check.amountVnd === order.amount);
++    // Chờ đủ số tiền khớp đơn trước khi ghi thu và cấp quyền. Cron sẽ thử lại nếu cổng tạm mất chi tiết.
++    const match = paid.find((p) => Number.isSafeInteger(p.check.amountVnd) && p.check.amountVnd === order.amount);
+     if (!match && paid.length) {
+       console.error("amount_mismatch", orderId);
+       return;
+diff --git a/apps/api/src/teams/t2/kits.ts b/apps/api/src/teams/t2/kits.ts
+index a88b95f..2dce8a8 100644
+--- a/apps/api/src/teams/t2/kits.ts
++++ b/apps/api/src/teams/t2/kits.ts
+@@ -90,10 +90,15 @@ async function freshAccessToken(env: Env, orderId: string): Promise<string> {
+ /** Kit của đơn gồm cả kit đi kèm bundle khi gói đó đã đóng; chỉ kit trong PACKAGED_KIT_SKUS. */
+ async function kitSkusOf(env: Env, orderId: string): Promise<PackagedSku[]> {
+   const lines = await orderLines(env, orderId);
++  const { results } = await env.DB.prepare(
++    `SELECT e.sku FROM entitlements e JOIN orders o ON o.id = e.source_order
++     WHERE e.source_order = ? AND o.status = 'paid' AND e.status = 'active'`,
++  ).bind(orderId).all<{ sku: string }>();
++  const active = new Set(results.map((row) => row.sku));
+   const skus = new Set<PackagedSku>();
+   for (const line of lines) {
+     for (const sku of grantedSkus(line.sku)) {
+-      if (isPackaged(sku)) skus.add(sku);
++      if (isPackaged(sku) && active.has(sku)) skus.add(sku);
+     }
+   }
+   return [...skus];
+@@ -130,7 +135,7 @@ export async function downloadOrderKit(env: Env, orderId: string, sku: string, t
+   const order = await orderForToken(env, orderId, token);
+   const skus = await kitSkusOf(env, orderId);
+   if (!skus.includes(sku as PackagedSku)) throw new HttpError(404, "not_found");
+-  if (order.status !== "paid" && order.status !== "refunded") throw new HttpError(404, "not_found");
++  if (order.status !== "paid") throw new HttpError(404, "not_found");
+   if (!withinUpdateWindow(order)) throw new HttpError(404, "not_found");
+   const object = await env.FILES.get(kitKey(sku));
+   if (!object) throw new HttpError(503, "package_unavailable");
+@@ -194,7 +199,9 @@ export async function sweepKitDeliveries(env: Env, limit = 20): Promise<number>
+   const { results } = await env.DB.prepare(
+     `SELECT DISTINCT o.id FROM orders o
+      JOIN order_lines l ON l.order_id = o.id
+-     WHERE o.status IN ('paid', 'refunded')
++     WHERE o.status = 'paid'
++       AND EXISTS (SELECT 1 FROM entitlements e WHERE e.source_order = o.id AND e.status = 'active'
++                   AND e.sku IN ('k1', 'k2', 'k3', 'k4', 'k5', 'p11'))
+        AND (l.sku IN ('k1', 'k2', 'k3', 'k4', 'k5', 'p11') OR l.sku = 'bundle')
+        AND EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.step = 'kit_delivery' AND d.status != 'ok')
+      ORDER BY o.id LIMIT ?`,
+@@ -207,6 +214,7 @@ export async function sweepKitDeliveries(env: Env, limit = 20): Promise<number>
+       const order = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first<OrderRow>();
+       if (!order) continue;
+       const skus = await kitSkusOf(env, id);
++      if (!skus.length) continue;
+       const missing: string[] = [];
+       for (const sku of skus) {
+         if (!(await env.FILES.head(kitKey(sku)))) missing.push(sku);
+diff --git a/tests/team-pay-refund.test.ts b/tests/team-pay-refund.test.ts
+new file mode 100644
+index 0000000..8ac829c
+--- /dev/null
++++ b/tests/team-pay-refund.test.ts
+@@ -0,0 +1,112 @@
++import { env, exports } from "cloudflare:workers";
++import { beforeAll, describe, it, expect, vi } from "vitest";
++import { migrate } from "../apps/api/src/db/migrate";
++import { allMigrations } from "../apps/api/src/db/migrations";
++import { createCheckout, advanceOrder } from "../apps/api/src/teams/t1/orders";
++import { recordRefund } from "../apps/api/src/teams/t1/lifecycle";
++import { sweepKitDeliveries } from "../apps/api/src/teams/t2/kits";
++import { post, count } from "./helpers";
++import type { Env } from "../apps/api/src/env";
++
++beforeAll(async () => { await migrate(env.DB, allMigrations); });
++
++async function sale(email: string, addon = false) {
++  const live = new Proxy(env, { get(target, key) {
++    return key === "SALES_K1" || key === "SALES_P11" ? "true" : Reflect.get(target, key);
++  } }) as Env;
++  const sale = await createCheckout(live, {
++    email, name: "Khách Thử", sku: "k1", ...(addon ? {addon_sku:"p11"} : {}),
++    consent_terms:true, consent_processing:true, consent_marketing:false, turnstile_token:"test",
++  }, {form:"test"});
++  expect((await post("/api/mock/pay/" + sale.orderId, {})).status).toBe(200);
++  await advanceOrder(live,sale.orderId);
++  const headers = {"x-order-token":sale.accessToken};
++  const url = "https://test.local/api/orders/" + sale.orderId;
++  const file = (sku:string) => exports.default.fetch(url + "/kit/" + sku, {headers});
++  const list = async () => (await (await exports.default.fetch(url + "/kits", {headers})).json() as {kits:{sku:string}[]}).kits.map(x=>x.sku);
++  const refund = (amountVnd:number,sku?:string) => recordRefund(live,sale.orderId,{amountVnd,sku,reason:"đối soát giả lập"});
++  return { ...sale, file, list, refund };
++}
++describe("Hoàn tiền và quyền tải tệp",()=>{
++  it("khóa cả đường tải và thư giao sau hoàn toàn phần",async()=>{
++    const s=await sale("lock@example.invalid");
++    await env.FILES.put("kits/k1/bo-kit.zip","fixture");
++    expect((await s.file("k1")).status).toBe(200);
++    expect((await s.refund(s.amountVnd)).locked).toBe(true);
++    expect((await s.file("k1")).status).toBe(404);
++    expect(await s.list()).toEqual([]);
++    await sweepKitDeliveries(env);
++    expect(await count("SELECT count(*) n FROM deliveries WHERE order_id=? AND step='kit_delivery' AND status='ok'",s.orderId)).toBe(0);
++  });
++  it("hoàn riêng P11 vẫn giao K1, quyền P11 bị khóa",async()=>{
++    const s=await sale("line@example.invalid",true);
++    for (const sku of ["k1","p11"]) await env.FILES.put("kits/"+sku+"/bo-kit.zip","fixture");
++    expect((await s.file("p11")).status).toBe(200);
++    const result=await s.refund(990_000,"p11");
++    expect(result.remainingVnd).toBe(790_000);
++    expect((await s.file("p11")).status).toBe(404);
++    expect((await s.file("k1")).status).toBe(200);
++    expect(await s.list()).toEqual(["k1"]);
++  });
++  it("hoàn một phần đơn rồi hoàn theo dòng không vượt tổng tiền",async()=>{
++    const s=await sale("total@example.invalid",true);
++    await s.refund(1_000_000);
++    await expect(s.refund(990_000,"p11")).rejects.toThrow("refund_exceeds_paid");
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?",s.orderId)).toBe(1);
++    expect(await count("SELECT count(*) n FROM ledger_entries WHERE order_id=? AND kind='hoan'",s.orderId)).toBe(1);
++  });
++  it("hai yêu cầu khác loại cùng tới chỉ ghi trong giới hạn của đơn",async()=>{
++    const s=await sale("race@example.invalid",true);
++    const rows=await Promise.allSettled([s.refund(1_000_000),s.refund(990_000,"p11")]);
++    expect(rows.filter(r=>r.status==="fulfilled")).toHaveLength(1);
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?",s.orderId)).toBe(1);
++  });
++  it("hỏng bước ghi sổ thì lùi cả dòng hoàn và giữ quyền",async()=>{
++    const s=await sale("atomic@example.invalid");
++    await env.DB.prepare("CREATE TRIGGER abort_refund BEFORE INSERT ON ledger_entries WHEN NEW.kind='hoan' BEGIN SELECT RAISE(ABORT, 'test only'); END").run();
++    try { await expect(s.refund(s.amountVnd)).rejects.toThrow(); }
++    finally { await env.DB.prepare("DROP TRIGGER abort_refund").run(); }
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?",s.orderId)).toBe(0);
++    expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=? AND status='active'",s.orderId)).toBe(1);
++  });
++});
++
++describe("Đối chiếu trước khi ghi thu và cấp quyền", () => {
++  async function order(email: string) {
++    return createCheckout({ ...env, SALES_P5: "true" }, {
++      email, name: "Khách Thử", sku: "p5-essential",
++      consent_terms: true, consent_processing: true, consent_marketing: false, turnstile_token: "test",
++    }, { form: "test" });
++  }
++
++  it("503 khi tra số tiền thì giữ đơn chờ, khi đọc lại đúng chỉ cấp một lần", async () => {
++    const s = await order("hold@example.invalid");
++    const api = { ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test-only" };
++    let available = false;
++    vi.stubGlobal("fetch", async (url: string) => {
++      if (new URL(url).pathname === "/internal/order-status") return Response.json({ paid: true, status: "paid", internal_order_id: s.orderId });
++      return available ? Response.json({ payment: { amount: s.amountVnd } }) : new Response(null, { status: 503 });
++    });
++    try {
++      await advanceOrder(api, s.orderId);
++      expect(await count("SELECT count(*) n FROM orders WHERE id=? AND status='pending'", s.orderId)).toBe(1);
++      expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=?", s.orderId)).toBe(0);
++      expect(await count("SELECT count(*) n FROM ledger_entries WHERE order_id=?", s.orderId)).toBe(0);
++      available = true;
++      await advanceOrder(api, s.orderId);
++      await advanceOrder(api, s.orderId);
++      expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=?", s.orderId)).toBe(1);
++      expect(await count("SELECT count(*) n FROM ledger_entries WHERE order_id=? AND kind='thu'", s.orderId)).toBe(1);
++    } finally { vi.unstubAllGlobals(); }
++  });
++
++  it("ghi SKU cũng không được hoàn phí khởi tạo P5 sau bảy ngày", async () => {
++    const s = await order("cap@example.invalid");
++    expect((await post("/api/mock/pay/" + s.orderId, {})).status).toBe(200);
++    await advanceOrder(env, s.orderId);
++    await expect(recordRefund(env, s.orderId, {
++      amountVnd: s.amountVnd, sku: "p5-essential", reason: "mô phỏng",
++    }, new Date(Date.now() + 8 * 86400000))).rejects.toThrow("refund_not_allowed");
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?", s.orderId)).toBe(0);
++  });
++});

@@ -1,0 +1,106 @@
+diff --git a/apps/api/src/teams/t2/kits.ts b/apps/api/src/teams/t2/kits.ts
+index a88b95f..2dce8a8 100644
+--- a/apps/api/src/teams/t2/kits.ts
++++ b/apps/api/src/teams/t2/kits.ts
+@@ -90,10 +90,15 @@ async function freshAccessToken(env: Env, orderId: string): Promise<string> {
+ /** Kit của đơn gồm cả kit đi kèm bundle khi gói đó đã đóng; chỉ kit trong PACKAGED_KIT_SKUS. */
+ async function kitSkusOf(env: Env, orderId: string): Promise<PackagedSku[]> {
+   const lines = await orderLines(env, orderId);
++  const { results } = await env.DB.prepare(
++    `SELECT e.sku FROM entitlements e JOIN orders o ON o.id = e.source_order
++     WHERE e.source_order = ? AND o.status = 'paid' AND e.status = 'active'`,
++  ).bind(orderId).all<{ sku: string }>();
++  const active = new Set(results.map((row) => row.sku));
+   const skus = new Set<PackagedSku>();
+   for (const line of lines) {
+     for (const sku of grantedSkus(line.sku)) {
+-      if (isPackaged(sku)) skus.add(sku);
++      if (isPackaged(sku) && active.has(sku)) skus.add(sku);
+     }
+   }
+   return [...skus];
+@@ -130,7 +135,7 @@ export async function downloadOrderKit(env: Env, orderId: string, sku: string, t
+   const order = await orderForToken(env, orderId, token);
+   const skus = await kitSkusOf(env, orderId);
+   if (!skus.includes(sku as PackagedSku)) throw new HttpError(404, "not_found");
+-  if (order.status !== "paid" && order.status !== "refunded") throw new HttpError(404, "not_found");
++  if (order.status !== "paid") throw new HttpError(404, "not_found");
+   if (!withinUpdateWindow(order)) throw new HttpError(404, "not_found");
+   const object = await env.FILES.get(kitKey(sku));
+   if (!object) throw new HttpError(503, "package_unavailable");
+@@ -194,7 +199,9 @@ export async function sweepKitDeliveries(env: Env, limit = 20): Promise<number>
+   const { results } = await env.DB.prepare(
+     `SELECT DISTINCT o.id FROM orders o
+      JOIN order_lines l ON l.order_id = o.id
+-     WHERE o.status IN ('paid', 'refunded')
++     WHERE o.status = 'paid'
++       AND EXISTS (SELECT 1 FROM entitlements e WHERE e.source_order = o.id AND e.status = 'active'
++                   AND e.sku IN ('k1', 'k2', 'k3', 'k4', 'k5', 'p11'))
+        AND (l.sku IN ('k1', 'k2', 'k3', 'k4', 'k5', 'p11') OR l.sku = 'bundle')
+        AND EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.step = 'kit_delivery' AND d.status != 'ok')
+      ORDER BY o.id LIMIT ?`,
+@@ -207,6 +214,7 @@ export async function sweepKitDeliveries(env: Env, limit = 20): Promise<number>
+       const order = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first<OrderRow>();
+       if (!order) continue;
+       const skus = await kitSkusOf(env, id);
++      if (!skus.length) continue;
+       const missing: string[] = [];
+       for (const sku of skus) {
+         if (!(await env.FILES.head(kitKey(sku)))) missing.push(sku);
+diff --git a/tests/t2-pay-refund.test.ts b/tests/t2-pay-refund.test.ts
+new file mode 100644
+index 0000000..6d05abb
+--- /dev/null
++++ b/tests/t2-pay-refund.test.ts
+@@ -0,0 +1,51 @@
++import { env, exports } from "cloudflare:workers";
++import { beforeAll, describe, it, expect } from "vitest";
++import { migrate } from "../apps/api/src/db/migrate";
++import { allMigrations } from "../apps/api/src/db/migrations";
++import { createCheckout, advanceOrder } from "../apps/api/src/teams/t1/orders";
++import { recordRefund } from "../apps/api/src/teams/t1/lifecycle";
++import { sweepKitDeliveries } from "../apps/api/src/teams/t2/kits";
++import { post, count } from "./helpers";
++import type { Env } from "../apps/api/src/env";
++
++beforeAll(async () => { await migrate(env.DB, allMigrations); });
++
++async function sale(email: string, addon = false) {
++  const live = new Proxy(env, { get(target, key) {
++    return key === "SALES_K1" || key === "SALES_P11" ? "true" : Reflect.get(target, key);
++  } }) as Env;
++  const sale = await createCheckout(live, {
++    email, name: "Khách Thử", sku: "k1", ...(addon ? {addon_sku:"p11"} : {}),
++    consent_terms:true, consent_processing:true, consent_marketing:false, turnstile_token:"test",
++  }, {form:"test"});
++  expect((await post("/api/mock/pay/" + sale.orderId, {})).status).toBe(200);
++  await advanceOrder(live,sale.orderId);
++  const headers = {"x-order-token":sale.accessToken};
++  const url = "https://test.local/api/orders/" + sale.orderId;
++  const file = (sku:string) => exports.default.fetch(url + "/kit/" + sku, {headers});
++  const list = async () => (await (await exports.default.fetch(url + "/kits", {headers})).json() as {kits:{sku:string}[]}).kits.map(x=>x.sku);
++  const refund = (amountVnd:number,sku?:string) => recordRefund(live,sale.orderId,{amountVnd,sku,reason:"đối soát giả lập"});
++  return { ...sale, file, list, refund };
++}
++describe("Quyền tải tệp sau hoàn tiền",()=>{
++  it("khóa cả đường tải và thư giao sau hoàn toàn phần",async()=>{
++    const s=await sale("lock@example.com");
++    await env.FILES.put("kits/k1/bo-kit.zip","fixture");
++    expect((await s.file("k1")).status).toBe(200);
++    expect((await s.refund(s.amountVnd)).locked).toBe(true);
++    expect((await s.file("k1")).status).toBe(404);
++    expect(await s.list()).toEqual([]);
++    await sweepKitDeliveries(env);
++    expect(await count("SELECT count(*) n FROM deliveries WHERE order_id=? AND step='kit_delivery' AND status='ok'",s.orderId)).toBe(0);
++  });
++  it("hoàn riêng P11 vẫn giao K1, quyền P11 bị khóa",async()=>{
++    const s=await sale("line@example.com",true);
++    for (const sku of ["k1","p11"]) await env.FILES.put("kits/"+sku+"/bo-kit.zip","fixture");
++    expect((await s.file("p11")).status).toBe(200);
++    const result=await s.refund(990_000,"p11");
++    expect(result.remainingVnd).toBe(790_000);
++    expect((await s.file("p11")).status).toBe(404);
++    expect((await s.file("k1")).status).toBe(200);
++    expect(await s.list()).toEqual(["k1"]);
++  });
++});

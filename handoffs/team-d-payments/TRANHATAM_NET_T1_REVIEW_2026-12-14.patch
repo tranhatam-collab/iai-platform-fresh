@@ -1,0 +1,572 @@
+diff --git a/apps/api/src/providers/pay-iai-one.ts b/apps/api/src/providers/pay-iai-one.ts
+index e937166..914a7e7 100644
+--- a/apps/api/src/providers/pay-iai-one.ts
++++ b/apps/api/src/providers/pay-iai-one.ts
+@@ -100,27 +100,43 @@ export function payIaiOneProvider(env: Env, fetchImpl: FetchLike = fetch): Payme
+     },
+ 
+     async getStatus(orderId, sessionKey) {
+-      let key = sessionKey ?? null;
+-      let providerRef: string | null = null;
+-      const order = await env.DB.prepare("SELECT provider_ref, payment_session_key FROM orders WHERE id = ?")
++      // Khi đã thu, orders.provider_ref có thể là tham chiếu ngân hàng.
++      // Mã phía cổng nằm ở phiên tương ứng hoặc trong chỉ dẫn chuyển khoản ban đầu.
++      const order = await env.DB.prepare(
++        `SELECT provider_ref, payment_session_key, status,
++                CASE WHEN json_valid(instructions) THEN json_extract(instructions, '$.transferNote') END AS transfer_note
++         FROM orders WHERE id = ?`,
++      )
+         .bind(orderId)
+-        .first<{ provider_ref: string | null; payment_session_key: string | null }>();
+-      if (!key) {
+-        key = order?.payment_session_key ?? orderId;
+-        providerRef = order?.provider_ref ?? null;
+-      } else if (order?.payment_session_key === key) {
+-        providerRef = order.provider_ref;
+-      } else {
++        .first<{ provider_ref: string | null; payment_session_key: string | null; status: string; transfer_note: unknown }>();
++      const currentKey = order?.payment_session_key ?? orderId;
++      const key = sessionKey ?? currentKey;
++      const settled = order?.status === "paid" || order?.status === "refunded";
++      let providerOrderId: string | null = null;
++      if (sessionKey || (settled && key !== orderId)) {
+         const session = await env.DB.prepare("SELECT provider_ref FROM order_payment_sessions WHERE order_id = ? AND session_key = ?")
+           .bind(orderId, key)
+           .first<{ provider_ref: string | null }>();
+-        providerRef = session?.provider_ref ?? null;
++        providerOrderId = session?.provider_ref ?? null;
+       }
++      if (!providerOrderId && order && key === currentKey) {
++        if (!settled) providerOrderId = order.provider_ref;
++        else if (typeof order.transfer_note === "string" && /^PIO[A-Z0-9]{8}$/.test(order.transfer_note)) {
++          providerOrderId = order.transfer_note;
++        }
++      }
++      // Thiếu mã cũ thì chỉ tra bằng tenant, site và khóa phiên như hợp đồng K-25.
+       const params = new URLSearchParams({ tenant_code: TENANT, site_code: SITE, internal_order_id: key });
+-      if (providerRef) params.set("provider_order_id", providerRef);
++      if (providerOrderId) params.set("provider_order_id", providerOrderId);
+       const res = await send(`${BASE}/internal/order-status?${params}`, { headers: headers() });
+       if (!res.ok) throw new Error(`pay_iai_one_status_http_${res.status}`);
+       const body = await readJsonObject(res);
++      if (
++        (text(body.internal_order_id) && body.internal_order_id !== key) ||
++        (providerOrderId && text(body.provider_order_id) && body.provider_order_id !== providerOrderId)
++      ) {
++        throw new Error("pay_iai_one_status_order_mismatch");
++      }
+       if (body.paid !== true && text(body.status) !== "paid") return { paid: false };
+ 
+       const out: PaymentCheck = {
+diff --git a/apps/api/src/teams/t1/reconcile.ts b/apps/api/src/teams/t1/reconcile.ts
+index 3c65c1f..bed51d3 100644
+--- a/apps/api/src/teams/t1/reconcile.ts
++++ b/apps/api/src/teams/t1/reconcile.ts
+@@ -67,6 +67,7 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+   let checked = 0;
+   let mismatches = 0;
+   for (const order of orders.results) {
++    let gatewayPaid = false;
+     try {
+       if (order.kind === "renewal" && order.status === "pending" && !order.payment_session_key) {
+         const sessions = await env.DB.prepare("SELECT COUNT(*) AS n FROM order_payment_sessions WHERE order_id = ?")
+@@ -76,9 +77,11 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+         if (!sessions?.n) continue;
+       }
+       const paid = await paidSessionChecks(env, provider, order);
+-      const gatewayPaid = paid.length > 0;
++      gatewayPaid = paid.length > 0;
+       const gatewayAmount = paid.map((p) => p.check.amountVnd).find((a) => a !== undefined) ?? null;
+       const oursPaid = order.status === "paid" || order.status === "refunded";
++      // Tín hiệu đã trả vẫn hữu ích cho trang đơn. Sổ đối soát cần thêm số tiền thực tế.
++      if (oursPaid && gatewayPaid && gatewayAmount === null) throw new Error("gateway_amount_unavailable");
+       let result: ReconcileResult;
+       if (oursPaid === gatewayPaid) {
+         result =
+@@ -92,11 +95,13 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+       )
+         .bind(day, order.id, order.status, gatewayPaid ? 1 : 0, gatewayAmount, result, nowIso())
+         .run();
+-      checked += 1;
+       if (oursPaid) {
+         // Đơn trước khi có sổ cái cũng được ghi dòng thu khi đối soát chạm tới.
+         await recordOrderThu(env, order.id, order.amount, order.paid_at ?? nowIso());
+-        if (result === "match") await markThuReconciled(env, order.id);
++        // Sổ công khai cộng mọi dòng thu đã đối soát. Đơn nội bộ vẫn cần người kiểm tra sổ riêng.
++        if (result === "match" && order.sku !== "test-10k" && order.source !== "admin-test") {
++          await markThuReconciled(env, order.id);
++        }
+       }
+       if (result !== "match") {
+         mismatches += 1;
+@@ -111,14 +116,15 @@ export async function reconcileDaily(env: Env, now = new Date()): Promise<Reconc
+     } catch (error) {
+       await env.DB.prepare(
+         `INSERT OR REPLACE INTO reconciliation_rows (day, order_id, our_status, gateway_paid, gateway_amount, result, created_at)
+-         VALUES (?, ?, ?, 0, NULL, 'check_failed', ?)`,
++         VALUES (?, ?, ?, ?, NULL, 'check_failed', ?)`,
+       )
+-        .bind(day, order.id, order.status, nowIso())
++        .bind(day, order.id, order.status, gatewayPaid ? 1 : 0, nowIso())
+         .run();
+-      checked += 1;
+       mismatches += 1;
+       console.error("reconcile_check_failed", order.id, error instanceof Error ? error.message : "unknown");
++      await flagMismatch(env, day, order.id, "check_failed", "Chưa kiểm được giao dịch với cổng. Kiểm tra phiên và tham chiếu trước khi xử lý");
+     }
++    checked += 1;
+   }
+ 
+   await env.DB.prepare(
+diff --git a/tests/t1-doi-soat.test.ts b/tests/t1-doi-soat.test.ts
+index 0e580a4..0051da8 100644
+--- a/tests/t1-doi-soat.test.ts
++++ b/tests/t1-doi-soat.test.ts
+@@ -1,7 +1,7 @@
+ // Phép thử nghiệm thu của thẻ T1-09: đối soát hằng ngày 06:30.
+ import { env } from "cloudflare:workers";
+ import type { CheckoutResult } from "@tht/shared";
+-import { describe, expect, it } from "vitest";
++import { describe, expect, it, vi } from "vitest";
+ import { advanceOrder } from "../apps/api/src/teams/t1/orders";
+ import { isReconcileWindow, reconcileDaily, reconciliationReport, vnDay } from "../apps/api/src/teams/t1/reconcile";
+ import { checkoutBody, count, get, post } from "./helpers";
+@@ -66,6 +66,83 @@ describe("đối soát hằng ngày 06:30 (T1-09)", () => {
+     expect(report.rows.length).toBeGreaterThan(0);
+   });
+ 
++  it("đơn đã hoàn chỉ đối soát dòng thu khi cổng có đủ bằng chứng, giữ trạng thái và dòng hoàn", async () => {
++    const o = await checkout("ds-f05@example.com");
++    const paidAt = new Date().toISOString();
++    const amount = (await one<{ amount: number }>("SELECT amount FROM orders WHERE id=?", o.orderId))!.amount;
++    await run("UPDATE orders SET status='refunded',provider='pay-iai-one',paid_at=?,provider_ref='FT_BANK_TEST',instructions=? WHERE id=?",
++      paidAt, JSON.stringify({ kind: "bank_transfer", transferNote: "PIOABCD2345" }), o.orderId);
++    await run("INSERT INTO ledger_entries (id,week,kind,amount,currency,source,order_id,note,occurred_at,reconciled,created_at) VALUES (?,?, 'hoan',?,'VND','order',?,'',?,0,?)",
++      "hoan:" + o.orderId, "2026-W50", amount, o.orderId, paidAt, paidAt);
++    const liveLike = { ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test" };
++    const calls: string[] = [];
++    vi.stubGlobal("fetch", async (url: string) => {
++      const p = new URL(url).searchParams;
++      if (!url.includes("/internal/order-status")) return Response.json({ payment: { amount } });
++      if (p.get("internal_order_id") !== o.orderId) return Response.json({ paid: false });
++      calls.push(p.get("provider_order_id") ?? "");
++      if (p.get("provider_order_id") !== "PIOABCD2345") return new Response(null, { status: 409 });
++      return Response.json({ paid: true, provider_ref: "FT_BANK_TEST", paid_at: paidAt });
++    });
++    try {
++      const now = new Date(Date.now() + 5 * DAY);
++      await reconcileDaily(liveLike, now);
++      expect((await reconcileDaily(liveLike, now)).skipped).toBe(true);
++    } finally {
++      vi.unstubAllGlobals();
++    }
++    expect(calls).toEqual(["PIOABCD2345"]);
++    expect((await resultOf(o.orderId))?.result).toBe("match");
++    expect((await one<{ status: string }>("SELECT status FROM orders WHERE id=?", o.orderId))?.status).toBe("refunded");
++    expect((await env.DB.prepare("SELECT kind,reconciled FROM ledger_entries WHERE order_id=? ORDER BY kind").bind(o.orderId).all()).results)
++      .toEqual([{kind:"hoan", reconciled:0}, {kind:"thu", reconciled:1}]);
++    expect(await approvalsOf(o.orderId)).toBe(0);
++  });
++
++  it("lỗi cổng lặp hai ngày vào hộp duyệt đúng một lần, không tự xác nhận tiền", async () => {
++    const o = await checkout("ds-409@example.com");
++    vi.stubGlobal("fetch", async () => new Response(null, { status: 409 }));
++    try {
++      for (const d of [6, 7]) {
++        await reconcileDaily({ ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test" }, new Date(Date.now() + d * DAY));
++      }
++    } finally {
++      vi.unstubAllGlobals();
++    }
++    expect((await resultOf(o.orderId))?.result).toBe("check_failed");
++    expect(await approvalsOf(o.orderId)).toBe(1);
++    expect(await count("SELECT COUNT(*) AS n FROM ledger_entries WHERE order_id=?", o.orderId)).toBe(0);
++  });
++
++  it("không xác nhận dòng thu khi cổng báo đã trả nhưng chưa đọc được số tiền", async () => {
++    const o = await checkout("ds-missing@example.com");
++    await post(`/api/mock/pay/${o.orderId}`, {});
++    await advanceOrder(env, o.orderId);
++    vi.stubGlobal("fetch", async (url: string) => {
++      if (!url.includes("/internal/order-status")) return new Response(null, { status: 403 });
++      return Response.json({ paid: new URL(url).searchParams.get("internal_order_id") === o.orderId });
++    });
++    try {
++      await reconcileDaily({ ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test" }, new Date(Date.now() + 8 * DAY));
++    } finally {
++      vi.unstubAllGlobals();
++    }
++    expect(await resultOf(o.orderId)).toMatchObject({ result: "check_failed", gateway_paid: 1 });
++    expect(await approvalsOf(o.orderId)).toBe(1);
++    expect(await count("SELECT COUNT(*) AS n FROM ledger_entries WHERE order_id=? AND reconciled=1", o.orderId)).toBe(0);
++  });
++
++  it("khớp đơn thử với cổng nhưng không tự đưa khoản thử vào doanh thu", async () => {
++    const o = await checkout("ds-test-order@example.com");
++    await post(`/api/mock/pay/${o.orderId}`, {});
++    await advanceOrder(env, o.orderId);
++    await run("UPDATE orders SET sku='test-10k', source='admin-test' WHERE id=?", o.orderId);
++    await reconcileDaily(env, new Date(Date.now() + 9 * DAY));
++    expect((await resultOf(o.orderId))?.result).toBe("match");
++    expect(await count("SELECT COUNT(*) AS n FROM ledger_entries WHERE order_id=? AND kind='thu' AND reconciled=0", o.orderId)).toBe(1);
++    expect(await approvalsOf(o.orderId)).toBe(0);
++  });
++
+   it("cửa sổ 06:30 giờ Việt Nam đúng múi giờ", () => {
+     // 23:30 UTC = 06:30 ngày hôm sau giờ Việt Nam.
+     expect(isReconcileWindow(new Date("2026-12-15T23:30:00Z"))).toBe(true);
+diff --git a/tests/t1-pay-iai-one.test.ts b/tests/t1-pay-iai-one.test.ts
+index 7bee2e8..6f738bc 100644
+--- a/tests/t1-pay-iai-one.test.ts
++++ b/tests/t1-pay-iai-one.test.ts
+@@ -114,6 +114,73 @@ describe("bộ nối pay.iai.one/SePay (T1-01)", () => {
+   });
+ 
+ 
++  it.each(["paid", "refunded"])("đối soát đơn %s bằng mã PIO ban đầu và giữ nguyên tham chiếu ngân hàng", async (status) => {
++    const id = "THTNET-F05-" + status;
++    await seedOrder(id, id);
++    await env.DB.prepare("UPDATE orders SET status=?, provider_ref=?, instructions=? WHERE id=?")
++      .bind(status, "FT_BANK_TEST", JSON.stringify({ kind: "bank_transfer", transferNote: "PIOABCD2345" }), id).run();
++    const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async (url) => {
++      const params = new URL(url).searchParams;
++      if (url.includes("/internal/order-status")) {
++        if (params.get("internal_order_id") !== id || params.get("provider_order_id") !== "PIOABCD2345") {
++          return Response.json({ code: "PROVIDER_ORDER_MISMATCH" }, { status: 409 });
++        }
++        return Response.json({ paid: true, internal_order_id: id, provider_order_id: "PIOABCD2345", provider_ref: "FT_BANK_TEST" });
++      }
++      return Response.json({ payment: { amount: createInput.amountVnd } });
++    });
++    expect(await provider.getStatus(id)).toMatchObject({ paid: true, providerRef: "FT_BANK_TEST", amountVnd: createInput.amountVnd });
++    expect(await env.DB.prepare("SELECT status,provider_ref FROM orders WHERE id=?").bind(id).first())
++      .toMatchObject({ status, provider_ref: "FT_BANK_TEST" });
++  });
++
++  it("đối soát gia hạn dùng đúng mã từng phiên cả khi đã ghi nhận tiền", async () => {
++    const id = "THTNET-RENEW-TEST";
++    await seedOrder(id, "session-2");
++    await env.DB.prepare("UPDATE orders SET status='paid', provider_ref='FT_BANK_TEST' WHERE id=?").bind(id).run();
++    for (const n of [1, 2]) {
++      await env.DB.prepare("INSERT INTO order_payment_sessions (order_id,session_key,provider_ref,created_at) VALUES (?,?,?,?)")
++        .bind(id, "session-" + n, "order-" + n, new Date().toISOString()).run();
++    }
++    const seen: string[][] = [];
++    const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async (url) => {
++      const p = new URL(url).searchParams;
++      seen.push([p.get("internal_order_id")!, p.get("provider_order_id")!]);
++      return Response.json({ paid: false });
++    });
++    await provider.getStatus(id, "session-1");
++    await provider.getStatus(id, "session-2");
++    expect(seen).toEqual([["session-1", "order-1"], ["session-2", "order-2"]]);
++  });
++
++  it("không truyền nội dung tự do hay tham chiếu ngân hàng nếu thiếu mã PIO cũ, không tự thử lại khi cổng từ chối", async () => {
++    const id = "THTNET-LEGACY-TEST";
++    await seedOrder(id);
++    await env.DB.prepare("UPDATE orders SET status='refunded', provider_ref='FT_BANK_TEST', instructions=? WHERE id=?")
++      .bind(JSON.stringify({ transferNote: "nội dung tự do" }), id).run();
++    const urls: string[] = [];
++    const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async (url) => {
++      urls.push(url);
++      return new Response(null, { status: 409 });
++    });
++    await expect(provider.getStatus(id)).rejects.toThrow("pay_iai_one_status_http_409");
++    expect(urls).toHaveLength(1);
++    expect(new URL(urls[0]).searchParams.has("provider_order_id")).toBe(false);
++    expect(new URL(urls[0]).searchParams.get("internal_order_id")).toBe(id);
++  });
++
++  it.each([["provider_order_id", "PIOZZZZ2222"], ["internal_order_id", "THTNET-OTHER"]])(
++    "từ chối phản hồi đã trả khi %s khác phiên yêu cầu",
++    async (field, value) => {
++      const id = "THTNET-BOUND-" + field;
++      await seedOrder(id, id);
++      const provider = payIaiOneProvider({ ...env, PAY_IAI_ONE_API_KEY: "test" }, async () =>
++        Response.json({ paid: true, internal_order_id: id, provider_order_id: "po_1", [field]: value }),
++      );
++      await expect(provider.getStatus(id)).rejects.toThrow("pay_iai_one_status_order_mismatch");
++    },
++  );
++
+   it("hỏi trạng thái bằng internal_order_id của phiên hiện tại, không dùng mã đơn gốc", async () => {
+     const sessionKey = "THTNET-TEST0004-SABC123";
+     await seedOrder("THTNET-TEST0004", sessionKey);
+diff --git a/apps/api/src/teams/t1/lifecycle.ts b/apps/api/src/teams/t1/lifecycle.ts
+index fd9612b..43e50d1 100644
+--- a/apps/api/src/teams/t1/lifecycle.ts
++++ b/apps/api/src/teams/t1/lifecycle.ts
+@@ -4,7 +4,7 @@ import { HttpError } from "../../lib/http";
+ import { newOrderId, nowIso, randomCode, sha256Hex } from "../../lib/util";
+ import { emailProvider } from "../../providers/email";
+ import { paymentProvider } from "../../providers/payment";
+-import { recordLedgerEntry } from "./ledger";
++import { vnWeekStart } from "./ledger";
+ import { renewalDueTemplate, renewalInvoiceTemplate, renewalLateTemplate } from "./templates";
+ 
+ const DAY_MS = 24 * 3600 * 1000;
+@@ -31,6 +31,7 @@ export async function recordRefund(
+     .bind(orderId)
+     .first<RefundOrder>();
+   if (!order) throw new HttpError(404, "not_found");
++  if (!Number.isSafeInteger(input.amountVnd) || input.amountVnd <= 0) throw new HttpError(400, "invalid_amount");
+   const oneTime = isOneTimeSku(order.sku);
+   if (!order.paid_at || !(isP5Sku(order.sku) || order.sku === "test-10k" || oneTime)) throw new HttpError(409, "order_not_paid");
+   // Hoàn mua một lần lớn hơn 2 triệu đồng (Deep 3.900.000đ) đi qua hộp phê duyệt: chỉ ghi khi đã có mục được duyệt.
+@@ -45,59 +46,13 @@ export async function recordRefund(
+ 
+   // Hoàn theo dòng (mua kèm): dòng phải thuộc đơn, trần là giá dòng trừ phần đã hoàn của dòng đó.
+   const lineSku = input.sku ?? null;
+-  if (lineSku) {
++  let lineAmount = order.amount;
++  if (lineSku !== null) {
+     const line = await env.DB.prepare("SELECT amount FROM order_lines WHERE order_id = ? AND sku = ?")
+       .bind(orderId, lineSku)
+       .first<{ amount: number }>();
+     if (!line && order.sku !== lineSku) throw new HttpError(404, "line_not_found");
+-    const lineAmount = line?.amount ?? order.amount;
+-    const refundedRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ? AND sku = ?")
+-      .bind(orderId, lineSku)
+-      .first<{ total: number }>();
+-    const lineRefunded = refundedRow?.total ?? 0;
+-    if (lineRefunded + input.amountVnd > lineAmount) throw new HttpError(409, "refund_exceeds_paid");
+-
+-    const refundId = crypto.randomUUID();
+-    const at = now.toISOString();
+-    const inserted = await env.DB.prepare(
+-      `INSERT INTO refunds (id, order_id, amount, reason, created_at, sku)
+-       SELECT ?, ?, ?, ?, ?, ?
+-       WHERE (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ? AND sku = ?) <= ?`,
+-    )
+-      .bind(refundId, order.id, input.amountVnd, input.reason, at, lineSku, input.amountVnd, order.id, lineSku, lineAmount)
+-      .run();
+-    if (!inserted.meta.changes) throw new HttpError(409, "refund_exceeds_paid");
+-
+-    await recordLedgerEntry(env, {
+-      id: `hoan:${refundId}`,
+-      kind: "hoan",
+-      amount: input.amountVnd,
+-      source: "refund",
+-      orderId: order.id,
+-      note: `${lineSku}: ${input.reason}`,
+-      occurredAt: at,
+-    });
+-
+-    if (lineRefunded + input.amountVnd === lineAmount) {
+-      // Dòng đã hoàn hết: chỉ khóa quyền của dòng đó, quyền các dòng khác giữ nguyên. Bundle khóa cả năm kit.
+-      const skus = grantedSkus(lineSku);
+-      await env.DB.prepare(`UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ? AND sku IN (${skus.map(() => "?").join(",")})`)
+-        .bind(at, order.id, ...skus)
+-        .run();
+-    }
+-
+-    const totalRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ?")
+-      .bind(order.id)
+-      .first<{ total: number }>();
+-    const totalAfter = totalRow?.total ?? 0;
+-    const locked = totalAfter === order.amount;
+-    if (locked) {
+-      await env.DB.batch([
+-        env.DB.prepare("UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?").bind(at, order.id),
+-        env.DB.prepare("UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ?").bind(at, order.id),
+-      ]);
+-    }
+-    return { refundId, locked, remainingVnd: order.amount - totalAfter };
++    lineAmount = line?.amount ?? order.amount;
+   }
+ 
+   const paidRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ?")
+@@ -128,38 +83,53 @@ export async function recordRefund(
+ 
+   const refundId = crypto.randomUUID();
+   const at = now.toISOString();
+-  // Kiểm tra tổng ngay trong câu INSERT để hai thao tác quản trị cùng lúc không vượt số đã trả.
+-  const inserted = await env.DB.prepare(
+-    `INSERT INTO refunds (id, order_id, amount, reason, created_at)
+-     SELECT ?, ?, ?, ?, ?
+-     WHERE (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ?) <= ?`,
+-  )
+-    .bind(refundId, order.id, input.amountVnd, input.reason, at, input.amountVnd, order.id, refundCapVnd)
+-    .run();
+-  if (!inserted.meta.changes) throw new HttpError(409, "refund_exceeds_paid");
+-
+-  // Dòng hoàn vào sổ cái; người đối soát bật cờ reconciled khi khớp sao kê.
+-  await recordLedgerEntry(env, {
+-    id: `hoan:${refundId}`,
+-    kind: "hoan",
+-    amount: input.amountVnd,
+-    source: "refund",
+-    orderId: order.id,
+-    note: input.reason,
+-    occurredAt: at,
+-  });
+-
+-  const totalRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM refunds WHERE order_id = ?")
+-    .bind(order.id)
+-    .first<{ total: number }>();
+-  const totalAfter = totalRow?.total ?? alreadyRefunded + input.amountVnd;
+-  const locked = totalAfter === order.amount;
+-  if (locked) {
+-    await env.DB.batch([
+-      env.DB.prepare("UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?").bind(at, order.id),
+-      env.DB.prepare("UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ?").bind(at, order.id),
+-    ]);
++  // D1 thực hiện cả batch trong một giao dịch. Dùng id vừa tạo để chặn mọi
++  // thay đổi phía sau nếu yêu cầu đến sau đã vượt trần của đơn hoặc của dòng.
++  const statements = [
++    env.DB.prepare(
++      `INSERT INTO refunds (id, order_id, amount, reason, created_at, sku)
++       SELECT ?, ?, ?, ?, ?, ?
++       WHERE (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ?) <= ?
++         AND (? IS NULL OR (SELECT COALESCE(SUM(amount), 0) + ? FROM refunds WHERE order_id = ? AND sku = ?) <= ?)`,
++    ).bind(
++      refundId, order.id, input.amountVnd, input.reason, at, lineSku,
++      input.amountVnd, order.id, refundCapVnd, lineSku, input.amountVnd, order.id, lineSku, lineAmount,
++    ),
++    // Chỉ đối soát dòng hoàn sau khi khớp sao kê.
++    env.DB.prepare(
++      `INSERT INTO ledger_entries (id, week, kind, amount, currency, source, order_id, note, occurred_at, reconciled, created_at)
++       SELECT ?, ?, 'hoan', amount, 'VND', 'refund', order_id, ?, created_at, 0, ?
++       FROM refunds WHERE id = ?`,
++    ).bind(`hoan:${refundId}`, vnWeekStart(at), lineSku ? `${lineSku}: ${input.reason}` : input.reason, at, refundId),
++  ];
++  if (lineSku) {
++    const skus = grantedSkus(lineSku);
++    statements.push(
++      env.DB.prepare(
++        `UPDATE entitlements SET status = 'locked', suspended_at = ?
++         WHERE source_order = ? AND sku IN (${skus.map(() => "?").join(",")})
++           AND EXISTS (SELECT 1 FROM refunds WHERE id = ?)
++           AND (SELECT SUM(amount) FROM refunds WHERE order_id = ? AND sku = ?) = ?`,
++      ).bind(at, order.id, ...skus, refundId, order.id, lineSku, lineAmount),
++    );
+   }
++  statements.push(
++    env.DB.prepare(
++      `UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?
++       AND EXISTS (SELECT 1 FROM refunds WHERE id = ?)
++       AND (SELECT SUM(amount) FROM refunds WHERE order_id = ?) = amount`,
++    ).bind(at, order.id, refundId, order.id),
++    env.DB.prepare(
++      `UPDATE entitlements SET status = 'locked', suspended_at = ? WHERE source_order = ?
++       AND EXISTS (SELECT 1 FROM refunds WHERE id = ?)
++       AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'refunded')`,
++    ).bind(at, order.id, refundId, order.id),
++    env.DB.prepare("SELECT SUM(amount) AS total FROM refunds WHERE order_id = ?").bind(order.id),
++  );
++  const results = await env.DB.batch<{ total: number }>(statements);
++  if (!results[0].meta.changes) throw new HttpError(409, "refund_exceeds_paid");
++  const totalAfter = results[results.length - 1].results[0].total;
++  const locked = totalAfter === order.amount;
+   return { refundId, locked, remainingVnd: order.amount - totalAfter };
+ }
+ 
+diff --git a/apps/api/src/teams/t1/orders.ts b/apps/api/src/teams/t1/orders.ts
+index 3755047..f657d1f 100644
+--- a/apps/api/src/teams/t1/orders.ts
++++ b/apps/api/src/teams/t1/orders.ts
+@@ -367,8 +367,8 @@ export async function advanceOrder(env: Env, orderId: string): Promise<void> {
+     const provider = paymentProvider(env);
+     if (!provider) return;
+     const paid = await paidSessionChecks(env, provider, order);
+-    // Số tiền cổng báo khác số tiền đơn thì không cấp quyền; để người đối soát.
+-    const match = paid.find((p) => p.check.amountVnd === undefined || p.check.amountVnd === order.amount);
++    // Chờ đủ số tiền khớp đơn trước khi ghi thu và cấp quyền. Cron sẽ thử lại nếu cổng tạm mất chi tiết.
++    const match = paid.find((p) => Number.isSafeInteger(p.check.amountVnd) && p.check.amountVnd === order.amount);
+     if (!match && paid.length) {
+       console.error("amount_mismatch", orderId);
+       return;
+diff --git a/tests/t1-pay-refund.test.ts b/tests/t1-pay-refund.test.ts
+new file mode 100644
+index 0000000..ebe4c81
+--- /dev/null
++++ b/tests/t1-pay-refund.test.ts
+@@ -0,0 +1,87 @@
++import { env } from "cloudflare:workers";
++import { beforeAll, describe, it, expect, vi } from "vitest";
++import { migrate } from "../apps/api/src/db/migrate";
++import { allMigrations } from "../apps/api/src/db/migrations";
++import { createCheckout, advanceOrder } from "../apps/api/src/teams/t1/orders";
++import { recordRefund } from "../apps/api/src/teams/t1/lifecycle";
++import { post, count } from "./helpers";
++import type { Env } from "../apps/api/src/env";
++
++beforeAll(async () => { await migrate(env.DB, allMigrations); });
++
++async function sale(email: string, addon = false) {
++  const live = new Proxy(env, { get(target, key) {
++    return key === "SALES_K1" || key === "SALES_P11" ? "true" : Reflect.get(target, key);
++  } }) as Env;
++  const sale = await createCheckout(live, {
++    email, name: "Khách Thử", sku: "k1", ...(addon ? {addon_sku:"p11"} : {}),
++    consent_terms:true, consent_processing:true, consent_marketing:false, turnstile_token:"test",
++  }, {form:"test"});
++  expect((await post("/api/mock/pay/" + sale.orderId, {})).status).toBe(200);
++  await advanceOrder(live,sale.orderId);
++  const refund = (amountVnd:number,sku?:string) => recordRefund(live,sale.orderId,{amountVnd,sku,reason:"đối soát giả lập"});
++  return { ...sale, refund };
++}
++describe("Giới hạn và tính toàn vẹn của khoản hoàn",()=>{
++  it("hoàn một phần đơn rồi hoàn theo dòng không vượt tổng tiền",async()=>{
++    const s=await sale("total@example.com",true);
++    await s.refund(1_000_000);
++    await expect(s.refund(990_000,"p11")).rejects.toThrow("refund_exceeds_paid");
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?",s.orderId)).toBe(1);
++    expect(await count("SELECT count(*) n FROM ledger_entries WHERE order_id=? AND kind='hoan'",s.orderId)).toBe(1);
++  });
++  it("hai yêu cầu khác loại cùng tới chỉ ghi trong giới hạn của đơn",async()=>{
++    const s=await sale("race@example.com",true);
++    const rows=await Promise.allSettled([s.refund(1_000_000),s.refund(990_000,"p11")]);
++    expect(rows.filter(r=>r.status==="fulfilled")).toHaveLength(1);
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?",s.orderId)).toBe(1);
++  });
++  it("hỏng bước ghi sổ thì lùi cả dòng hoàn và giữ quyền",async()=>{
++    const s=await sale("atomic@example.com");
++    await env.DB.prepare("CREATE TRIGGER abort_refund BEFORE INSERT ON ledger_entries WHEN NEW.kind='hoan' BEGIN SELECT RAISE(ABORT, 'test only'); END").run();
++    try { await expect(s.refund(s.amountVnd)).rejects.toThrow(); }
++    finally { await env.DB.prepare("DROP TRIGGER abort_refund").run(); }
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?",s.orderId)).toBe(0);
++    expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=? AND status='active'",s.orderId)).toBe(1);
++  });
++});
++
++describe("Đối chiếu trước khi ghi thu và cấp quyền", () => {
++  async function order(email: string) {
++    return createCheckout({ ...env, SALES_P5: "true" }, {
++      email, name: "Khách Thử", sku: "p5-essential",
++      consent_terms: true, consent_processing: true, consent_marketing: false, turnstile_token: "test",
++    }, { form: "test" });
++  }
++
++  it("503 khi tra số tiền thì giữ đơn chờ, khi đọc lại đúng chỉ cấp một lần", async () => {
++    const s = await order("hold@example.com");
++    const api = { ...env, PAYMENT_PROVIDER: "pay-iai-one", PAY_IAI_ONE_API_KEY: "test-only" };
++    let available = false;
++    vi.stubGlobal("fetch", async (url: string) => {
++      if (new URL(url).pathname === "/internal/order-status") return Response.json({ paid: true, status: "paid", internal_order_id: s.orderId });
++      return available ? Response.json({ payment: { amount: s.amountVnd } }) : new Response(null, { status: 503 });
++    });
++    try {
++      await advanceOrder(api, s.orderId);
++      expect(await count("SELECT count(*) n FROM orders WHERE id=? AND status='pending'", s.orderId)).toBe(1);
++      expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=?", s.orderId)).toBe(0);
++      expect(await count("SELECT count(*) n FROM ledger_entries WHERE order_id=?", s.orderId)).toBe(0);
++      available = true;
++      await advanceOrder(api, s.orderId);
++      await advanceOrder(api, s.orderId);
++      expect(await count("SELECT count(*) n FROM entitlements WHERE source_order=?", s.orderId)).toBe(1);
++      expect(await count("SELECT count(*) n FROM ledger_entries WHERE order_id=? AND kind='thu'", s.orderId)).toBe(1);
++    } finally { vi.unstubAllGlobals(); }
++  });
++
++  it("ghi SKU cũng không được hoàn phí khởi tạo P5 sau bảy ngày", async () => {
++    const s = await order("cap@example.com");
++    expect((await post("/api/mock/pay/" + s.orderId, {})).status).toBe(200);
++    await advanceOrder(env, s.orderId);
++    await expect(recordRefund(env, s.orderId, {
++      amountVnd: s.amountVnd, sku: "p5-essential", reason: "mô phỏng",
++    }, new Date(Date.now() + 8 * 86400000))).rejects.toThrow("refund_not_allowed");
++    expect(await count("SELECT count(*) n FROM refunds WHERE order_id=?", s.orderId)).toBe(0);
++  });
++});

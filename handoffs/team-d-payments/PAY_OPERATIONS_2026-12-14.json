@@ -1,0 +1,269 @@
+{
+  "verifiedAt": {
+    "current_time": "2026-12-14 09:20:46 UTC"
+  },
+  "source": "PAY_E2E_2026-12-14.json",
+  "sourceDigest": "1b3d87d3f6534638e6869827ff50b018a6086fefa2c833edc421905d01837d59",
+  "gatewayProd": {
+    "objects": 0,
+    "kit": [],
+    "deployed": [
+      [
+        "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+        100
+      ]
+    ]
+  },
+  "net": {
+    "prod": "cb52bce2081c3a918f7ac5a132cd18a41b66dd89",
+    "dev": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+    "method": "git ls-remote and git diff --name-only <prod> <dev> at origin. Only three plan/ops/reports changed. Production code is older than pending refund changes.",
+    "matchedD1MigrationNames": 27,
+    "access": [
+      {
+        "domain": "tranhatam.net/admin",
+        "type": "self_hosted",
+        "policies": [
+          {
+            "decision": "allow",
+            "conditions": [
+              [
+                "email"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "storedPackageRows": 0,
+    "files": {
+      "f3": {
+        "file": "dist/f3/bo-khoi-dong.zip",
+        "sha256": "580ad6ec46e18e385e00e4c85d6c7451aeeb80afbb557122b0843dd4cb8dff72",
+        "bytes": 51684,
+        "entries": 42,
+        "matches_T2": true
+      },
+      "k1": {
+        "file": "dist/kits/k1.zip",
+        "sha256": "07af7b95536e7a75799bb6a561da7efe7b166ee13b9342133f431b587c8a8187",
+        "bytes": 1535002,
+        "entries": 13,
+        "matches_T2": true
+      },
+      "k2": {
+        "file": "dist/kits/k2.zip",
+        "sha256": "0327f7ab4a89a640758952cf56c694ca3c827dfe53f3cb38a68d291061536c62",
+        "bytes": 1641426,
+        "entries": 13,
+        "matches_T2": true
+      },
+      "k3": {
+        "file": "dist/kits/k3.zip",
+        "sha256": "55485d114f4152c3eec10df1632bb006c0d0da2dae8da6a60cbe88cca17441da",
+        "bytes": 1580946,
+        "entries": 14,
+        "matches_T2": true
+      },
+      "k4": {
+        "file": "dist/kits/k4.zip",
+        "sha256": "9cddbcf2b1a37cb368aad3c45088b77af236f72dbb395a524acebbf394ea2606",
+        "bytes": 1717443,
+        "entries": 11,
+        "matches_T2": true
+      },
+      "k5": {
+        "file": "dist/kits/k5.zip",
+        "sha256": "1a6523b695aa615af8359795519cd7319324b8ea7f6295fe422d03cdfd1d3081",
+        "bytes": 1968732,
+        "entries": 308,
+        "matches_T2": true
+      },
+      "p11": {
+        "file": "dist/kits/p11.zip",
+        "sha256": "87edea8b49588948724ba001c94f595a2471a3cf48c5219deec008c99dafaba2",
+        "bytes": 44210,
+        "entries": 7,
+        "matches_T2": true
+      }
+    },
+    "offline": "python3 -B verify_net_packages.py <root> --offline, exit 0; PACK_ROOT=<root> python3 -B test_net_packages.py, 9 tests OK exit 0. Cloudflare login and live posts not included.",
+    "adminReadback": "Not authenticated at time of check",
+    "writes": 0
+  },
+  "sepay": {
+    "failedWindow": [
+      "2026-12-11",
+      "2026-12-14"
+    ],
+    "uniqueFailedTransactions": 1,
+    "failed": [
+      {
+        "at": "2026-12-11T20:32:08+07:00",
+        "http": 402,
+        "replayed": false
+      },
+      {
+        "at": "2026-12-11T20:29:46+07:00",
+        "http": 402,
+        "replayed": false
+      },
+      {
+        "at": "2026-12-11T20:28:45+07:00",
+        "http": 402,
+        "replayed": false
+      },
+      {
+        "at": "2026-12-11T20:27:46+07:00",
+        "http": 402,
+        "replayed": false
+      },
+      {
+        "at": "2026-12-11T20:27:46+07:00",
+        "http": 402,
+        "replayed": false
+      },
+      {
+        "at": "2026-12-11T20:27:45+07:00",
+        "http": 402,
+        "replayed": false
+      }
+    ],
+    "deliverable": 9,
+    "total": 11,
+    "bank_accounts_in_visible_scope": 1,
+    "bank": "MBBank ****5586",
+    "holder_confirmed_by_listing": false,
+    "no_replay": true
+  },
+  "vercel": {
+    "invoiceDate": "2026-11-25",
+    "openUSD": 21.24,
+    "source": "Vercel team dashboard invoice detail",
+    "paidByAgent": false
+  },
+  "kasan": {
+    "file": "GP KASAN.pdf 10-2023.pdf",
+    "bytes": 580470,
+    "hash": "f89b7ab54d6025279e2219ba7d759fb0aec996d902d2dc99f1680c854e586b62",
+    "report": "nguyenlananh.com docs/reports/AUDIT_SEPAY_E2E_AND_RELEASE_PLAN_2026-10-28.md §61.1, §66, §69, §73",
+    "reportWorktreeSHA256": "a960273fe435815a471fe5d92725a5206b6042f4adcbb14d2e19082ee34becce",
+    "head": "6d907693bb5114500c8d5e339e54282e40c24a46",
+    "branch": "OMCODE/audit-records-20261116",
+    "verified": "Drive hash equals §61.1. No new business registry lookup or confirmation of merchant authority."
+  },
+  "get": [
+    {
+      "url": "https://shop.tranhatam.com/",
+      "status": 402,
+      "at": "2026-12-14T09:19:11.505886+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+      "status": 402,
+      "at": "2026-12-14T09:19:11.978699+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://chotcoc.iai.one/",
+      "status": 402,
+      "at": "2026-12-14T09:19:12.628244+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+      "status": 402,
+      "at": "2026-12-14T09:19:13.091050+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://sach.tranhatam.com/",
+      "status": 402,
+      "at": "2026-12-14T09:19:13.721131+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+      "status": 402,
+      "at": "2026-12-14T09:19:14.188724+00:00",
+      "vercel_disabled": true,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/nguoi-ban",
+      "status": 307,
+      "at": "2026-12-14T09:19:14.829157+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/hoan-tien",
+      "status": 307,
+      "at": "2026-12-14T09:19:15.265361+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/dieu-khoan",
+      "status": 307,
+      "at": "2026-12-14T09:19:15.692803+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/bao-mat",
+      "status": 307,
+      "at": "2026-12-14T09:19:17.028334+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://goiviec.iai.one/",
+      "status": 302,
+      "at": "2026-12-14T09:19:19.584858+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://bangiao.iai.one/",
+      "status": 302,
+      "at": "2026-12-14T09:19:20.823343+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://chotviec.iai.one/",
+      "status": 302,
+      "at": "2026-12-14T09:19:21.517344+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://tranhatam.net/admin/api/kits/k1/package",
+      "status": 302,
+      "at": "2026-12-14T09:19:21.948627+00:00",
+      "vercel_disabled": false,
+      "access_login": true
+    },
+    {
+      "url": "https://pay.iai.one/health",
+      "status": 200,
+      "at": "2026-12-14T09:19:22.797389+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    },
+    {
+      "url": "https://tranhatam.net/api/config",
+      "status": 200,
+      "at": "2026-12-14T09:19:25.124418+00:00",
+      "vercel_disabled": false,
+      "access_login": false
+    }
+  ]
+}

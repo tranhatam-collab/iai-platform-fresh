@@ -1,0 +1,63 @@
+--- a/tests/e2e/auth-cl2.e2e.mjs
++++ b/tests/e2e/auth-cl2.e2e.mjs
+@@ -574,7 +574,7 @@
+   const before = mailbox.mails.length;
+   // Tên cũ KHÔNG có tác dụng: nếu còn được đọc, MAIL_API_URL sẽ gửi thư tới hộp thư giả và IAI_HUB_* sẽ mở Google.
+   server = await withTimeout(startServer(root, {MAIL_FROM, MAIL_API_URL: mailbox.url, MAIL_API_KEY: 'k'.repeat(32), IAI_HUB_ISSUER: hub.base, IAI_HUB_AUTHORIZE_URL: hub.endpoints.authorize, IAI_HUB_TOKEN_URL: hub.endpoints.token,
+-    IAI_HUB_JWKS_URL: hub.endpoints.jwks, IAI_HUB_APP_ID: CLIENT_ID, GOOGLE_SIGNUP: 'true', AUTH_BROKER_CLIENT_ID: CLIENT_ID}, {plain: true, port: portB, build: false, state: stateDir, keep: true}), 120000, 'khởi động máy chủ không MAILER');
++    IAI_HUB_JWKS_URL: hub.endpoints.jwks, IAI_HUB_APP_ID: CLIENT_ID, GOOGLE_SIGNUP: 'true', AUTH_BROKER_CLIENT_ID: CLIENT_ID}, {plain: true, port: portB, build: false, state: stateDir, keep: true, direct: true}), 120000, 'khởi động máy chủ không MAILER');
+   const config = await withTimeout(fetch(server.origin + '/api/config').then(r => phaseCJson(r, 'GET /api/config')), 30000, 'GET /api/config');
+   assert.equal(config.emailReset, false, 'không có MAILER: emailReset=false'); assert.equal(config.googleLogin, false, 'không có AUTH_BROKER_ENABLED: Google đóng');
+   for (const email of [account.email, `la-${tag}@example.test`, 'khong-phai-email']) {
+--- a/tests/e2e/local-server.mjs
++++ b/tests/e2e/local-server.mjs
+@@ -20,7 +20,7 @@
+ }};
+ `;
+ 
+-export async function startServer(root, vars = {}, {build = true, state: reuseState = null, keep = false, plain = false, port: wantPort = 0, mailerCapture = ''} = {}) {
++export async function startServer(root, vars = {}, {build = true, state: reuseState = null, keep = false, plain = false, port: wantPort = 0, mailerCapture = '', direct = false} = {}) {
+   const run = (args, label) => { const r = spawnSync(process.execPath, args, {cwd: root, encoding: 'utf8', env: process.env}); if (r.status !== 0) throw new Error(label + ' thất bại:\n' + (r.stdout + r.stderr).slice(-1500)); return r; };
+   // Luôn build lại: không kiểm nhầm dist cũ.
+   if (build) run(['scripts/run-framework.mjs', 'build'], 'npm run build');
+@@ -33,6 +33,40 @@
+   // Biến môi trường đi qua một tệp cấu hình tạm đặt cạnh bản build (`wrangler --var` cắt hỏng giá trị có dấu hai chấm).
+   const config = join('dist/server', `wrangler.e2e-${port}.json`);
+   const appConfig = {...JSON.parse(readFileSync(join(root, 'dist/server/wrangler.json'), 'utf8')), vars: {AUTH_MODE: 'password', APP_ORIGIN: appOrigin, ...vars}};
++  // Pha C kiểm tra chính xác JSON 503 khi không có MAILER. Proxy dev của
++  // Wrangler có thể phát 503 dạng văn bản riêng. Dùng workerd trực tiếp
++  // trên cùng bản dựng và D1 cục bộ. Không gửi lại POST khi gặp lỗi.
++  if (direct) {
++    if (!plain || mailerCapture) throw new Error('Chế độ trực tiếp chỉ dùng cho pha không MAILER trên localhost');
++    const {Miniflare} = await import('miniflare');
++    const dir = join(root, 'dist/server');
++    const files = readdirSync(dir, {recursive: true}).filter(name => /\.m?js$/.test(name));
++    const entry = appConfig.main;
++    const mf = new Miniflare({
++      host: '127.0.0.1', port, name: appConfig.name,
++      compatibilityDate: appConfig.compatibility_date,
++      compatibilityFlags: appConfig.compatibility_flags,
++      modulesRoot: dir, modules: [entry, ...files.filter(name => name !== entry)]
++        .map(name => ({type: 'ESModule', path: join(dir, name)})),
++      assets: {directory: join(dir, appConfig.assets.directory), routerConfig: {has_user_worker: true}},
++      d1Databases: Object.fromEntries(appConfig.d1_databases.map(d => [d.binding, d.database_id])),
++      d1Persist: join(state, 'v3/d1'), bindings: appConfig.vars,
++    });
++    const base = 'http://127.0.0.1:' + port;
++    const stop = async () => {
++      await mf.dispose();
++      if (!keep) rmSync(state, {recursive: true, force: true, maxRetries: 3});
++    };
++    try {
++      await mf.ready;
++      const r = await fetch(base + '/api/health', {signal: AbortSignal.timeout(5000)});
++      if (r.status !== 200) throw new Error("Local health " + r.status);
++      const health = await r.json();
++      if (!health.ok || health.storage !== 'ready') throw new Error('D1 thử chưa sẵn sàng');
++      const readyObservation = {httpStatus: r.status, contentType: r.headers.get('content-type'), direct: true};
++      return {origin, base, appOrigin, port, state, readyObservation, stop};
++    } catch (err) { await stop(); throw err; }
++  }
+   // Có mailerCapture thì nối service binding MAILER tới một Worker thư giả (hai Worker trong cùng phiên wrangler dev, như bản thật).
+   const mailerName = `iai-mailer-e2e-${port}`, mailerFile = join('dist/server', `mailer-e2e-${port}.mjs`), mailerConfig = join('dist/server', `wrangler.mailer-e2e-${port}.json`);
+   if (mailerCapture) {

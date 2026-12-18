@@ -1,0 +1,2294 @@
+{
+  "checked_ict": "2026-12-14T21:34:38.714372+07:00",
+  "checked_utc": "2026-12-14T14:34:38.714372+00:00",
+  "scope": "Team Pay. 14 Dec 2026. Read-only production evidence. Temporary archives and simulated payments only for new tests. No customer revenue asserted.",
+  "verdict": "HOLD",
+  "repo_status_before_receipt": {
+    "team": {
+      "root": "/Users/tranhatam/Documents/Devnewproject/_worktrees/iai-platform-fresh-team-d-payments-20261203",
+      "remote": "git@github.com:tranhatam-collab/iai-platform-fresh.git",
+      "branch": "handoff/team-d-payments-2026-12-03",
+      "head": "5fa0f73f73cf907b2df7338ab4b37f8e4f7274fc",
+      "dirty_lines": 25
+    },
+    "net": {
+      "root": "/Users/tranhatam/Documents/Devnewproject/_worktrees/tranhatam-net-audit-t2",
+      "remote": "git@github.com:tranhatam-collab/Tranhatam.net.git",
+      "branch": "dev",
+      "head": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "dirty_lines": 0
+    },
+    "pay": {
+      "root": "/Users/tranhatam/.codex/worktrees/pay-n004-20261214/pay.iai.one",
+      "remote": "https://github.com/tranhatam-collab/pay.iai.one.git",
+      "branch": "codex/n004-paypal-sandbox-20261214",
+      "head": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+      "dirty_lines": 3
+    },
+    "k25": {
+      "root": "/Users/tranhatam/Documents/Devnewproject/_worktrees/pay-k25-tranhatam-net-20261208",
+      "remote": "https://github.com/tranhatam-collab/pay.iai.one.git",
+      "branch": "claude/k25-tranhatam-net-sepay-20261208",
+      "head": "f1add717445474a913715c59b06535eeb0466be0",
+      "dirty_lines": 0
+    },
+    "net_original_fix": {
+      "root": "/Users/tranhatam/.codex/worktrees/sepay-f05-20261214/Tranhatam.net",
+      "remote": "git@github.com:tranhatam-collab/Tranhatam.net.git",
+      "branch": "codex/sepay-f05-reconcile-20261214",
+      "head": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+      "dirty_lines": 9
+    },
+    "universe": {
+      "root": "/Users/tranhatam/Dev/Universe.iai.one/universe-iai-v5.1-ga",
+      "remote": "https://github.com/tranhatam-collab/Universe.iai.one.git",
+      "branch": "main",
+      "head": "557a937c1400485d29ec88cab51a22bfed0611da",
+      "dirty_lines": 3
+    },
+    "Gói Việc": {
+      "root": "/Users/tranhatam/Dev/TUDONGHOA/IAI Gói Việc",
+      "remote": "https://github.com/tranhatam-collab/iai-goi-viec.git",
+      "branch": "rc/unified-2026-12-11",
+      "head": "bbab8d7b4849548e147ff74daaf3043c0e8405de",
+      "dirty_lines": 0
+    },
+    "Bàn Giao": {
+      "root": "/Users/tranhatam/Dev/TUDONGHOA/IAI Bàn Giao",
+      "remote": "https://github.com/tranhatam-collab/iai-ban-giao.git",
+      "branch": "rc/unified-2026-12-11",
+      "head": "f3d0ca3d294ee2ab63ccf04b52464b3f20c73c6b",
+      "dirty_lines": 0
+    },
+    "Chốt Việc": {
+      "root": "/Users/tranhatam/Dev/TUDONGHOA/IAI Chốt Việc",
+      "remote": "https://github.com/tranhatam-collab/iai-chot-viec.git",
+      "branch": "rc/unified-2026-12-11",
+      "head": "e23ad8d6a93e66f9816350b765c3f8fcf290daf4",
+      "dirty_lines": 3
+    }
+  },
+  "source_links": {
+    "Tranhatam.net": "refs/heads/dev at fac66c9cc8cc1c7f552ac6841da62ba37618e22b; refs/heads/claude/sync-website-repo-OPLV5 at cb52bce2081c3a918f7ac5a132cd18a41b66dd89. git ls-remote exit 0. Worker version mapped through plan/ops/reports/2026-12-13/T2-e2e-tong-ket.md:26-32 and /api/health; no git SHA attestation in Worker API response.",
+    "Pay": "Production build from GET /health. Tested by git archive of reported build, not main or uncommitted PayPal work.",
+    "K25": "docs/reports/receipts/PAYMENT_OPENING_RECEIPT_2026-12-08_fb039094.md:155-159. Exact order ID comparison without persisting identifiers.",
+    "methods": "Timestamps from providers in ms UTC or ISO. Cloudflare GET/SELECT. SePay list_webhook_logs failed 01–14 Dec ICT, list_webhooks, list_transactions MB 08–14 Dec and VND 490k in 18–19 Nov; no replay. Three applications compared via bank code GV + order_code / payment_code / CV + order_code (text). No source-to-Worker SHA attestation for these three."
+  },
+  "http_readonly": [
+    {
+      "url": "https://shop.tranhatam.com/",
+      "status": 402,
+      "ctype": "text/plain; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": true,
+      "size": 78,
+      "exit": 0,
+      "at": "2026-12-14T14:14:23.801968+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+      "status": 402,
+      "ctype": "text/plain; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": true,
+      "size": 78,
+      "exit": 0,
+      "at": "2026-12-14T14:14:23.777201+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://chotcoc.iai.one/",
+      "status": 402,
+      "ctype": "text/plain; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": true,
+      "size": 78,
+      "exit": 0,
+      "at": "2026-12-14T14:14:23.552358+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+      "status": 402,
+      "ctype": "text/plain; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": true,
+      "size": 78,
+      "exit": 0,
+      "at": "2026-12-14T14:14:23.510643+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://sach.tranhatam.com/",
+      "status": 402,
+      "ctype": "text/plain; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": true,
+      "size": 78,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.127330+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+      "status": 402,
+      "ctype": "text/plain; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": true,
+      "size": 78,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.077827+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/nguoi-ban",
+      "status": 307,
+      "ctype": "",
+      "redirect": "tranhatam.net",
+      "vercel_disabled": false,
+      "size": 0,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.502274+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/hoan-tien",
+      "status": 307,
+      "ctype": "",
+      "redirect": "tranhatam.net",
+      "vercel_disabled": false,
+      "size": 0,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.498577+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/dieu-khoan",
+      "status": 307,
+      "ctype": "",
+      "redirect": "tranhatam.net",
+      "vercel_disabled": false,
+      "size": 0,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.515346+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/phap-ly/bao-mat",
+      "status": 307,
+      "ctype": "",
+      "redirect": "tranhatam.net",
+      "vercel_disabled": false,
+      "size": 0,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.559766+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://goiviec.iai.one/",
+      "status": 302,
+      "ctype": "text/html; charset=UTF-8",
+      "redirect": "duongsaotoasang.cloudflareaccess.com",
+      "vercel_disabled": false,
+      "size": 143,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.930538+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://bangiao.iai.one/",
+      "status": 302,
+      "ctype": "text/html; charset=UTF-8",
+      "redirect": "duongsaotoasang.cloudflareaccess.com",
+      "vercel_disabled": false,
+      "size": 143,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.927604+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://chotviec.iai.one/",
+      "status": 302,
+      "ctype": "text/html; charset=UTF-8",
+      "redirect": "duongsaotoasang.cloudflareaccess.com",
+      "vercel_disabled": false,
+      "size": 143,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.946703+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/admin/api/kits/k1/package",
+      "status": 302,
+      "ctype": "text/html; charset=UTF-8",
+      "redirect": "morning-waterfall-3816.cloudflareaccess.com",
+      "vercel_disabled": false,
+      "size": 143,
+      "exit": 0,
+      "at": "2026-12-14T14:14:24.979295+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://pay.iai.one/health",
+      "status": 200,
+      "ctype": "application/json; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 4527,
+      "booleans": {
+        "ok": true,
+        "db_bound": true,
+        "db_ready": true,
+        "schema_ready": true,
+        "provider_ready": true,
+        "smtp_ready": true
+      },
+      "exit": 0,
+      "at": "2026-12-14T14:14:25.540042+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/api/config",
+      "status": 200,
+      "ctype": "application/json",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 156,
+      "booleans": {},
+      "exit": 0,
+      "at": "2026-12-14T14:14:27.239481+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://aiaccountingloop.com/",
+      "status": 200,
+      "ctype": "text/html; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 30792,
+      "exit": 0,
+      "at": "2026-12-14T14:14:25.448775+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://duongsaotoasang.com/",
+      "status": 200,
+      "ctype": "text/html; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 9507,
+      "exit": 0,
+      "at": "2026-12-14T14:14:25.573418+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://pay.iai.one/",
+      "status": 200,
+      "ctype": "application/json; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 4527,
+      "exit": 0,
+      "at": "2026-12-14T14:14:26.139626+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://lamviecmuonnoi.com/",
+      "exit": 6,
+      "at": "2026-12-14T14:14:25.797290+00:00",
+      "attempts": 2
+    },
+    {
+      "url": "https://maytinhai.org/",
+      "status": 200,
+      "ctype": "text/html; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 4903,
+      "exit": 0,
+      "at": "2026-12-14T14:14:26.081064+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://muonnoi.org/",
+      "status": 200,
+      "ctype": "text/html; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 28671,
+      "exit": 0,
+      "at": "2026-12-14T14:14:26.267141+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://nguyenlananh.com/",
+      "status": 200,
+      "ctype": "text/html; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 51197,
+      "exit": 0,
+      "at": "2026-12-14T14:14:26.631484+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tramsaigon.com/",
+      "status": 200,
+      "ctype": "text/html",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 14120,
+      "exit": 0,
+      "at": "2026-12-14T14:14:26.596476+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.com/",
+      "status": 200,
+      "ctype": "text/html; charset=utf-8",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 29439,
+      "exit": 0,
+      "at": "2026-12-14T14:14:26.860992+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://tranhatam.net/",
+      "status": 200,
+      "ctype": "text/html",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 3654,
+      "exit": 0,
+      "at": "2026-12-14T14:14:27.080632+00:00",
+      "attempts": 1
+    },
+    {
+      "url": "https://member.vetuonglai.com/",
+      "status": 200,
+      "ctype": "text/html",
+      "redirect": null,
+      "vercel_disabled": false,
+      "size": 40686,
+      "exit": 0,
+      "at": "2026-12-14T14:14:27.484715+00:00",
+      "attempts": 1
+    }
+  ],
+  "live_recheck": [
+    {
+      "at": "2026-12-14T14:32:25.300221+00:00",
+      "url": "https://tranhatam.net/api/health",
+      "exit": 0,
+      "status": 200,
+      "disabled_header": false,
+      "healthy": true,
+      "version": "22a1b8fd-72d2-442d-a5ba-1f3d315cf676"
+    },
+    {
+      "at": "2026-12-14T14:32:26.454022+00:00",
+      "url": "https://lamviecmuonnoi.com/",
+      "exit": 6
+    },
+    {
+      "at": "2026-12-14T14:32:26.468191+00:00",
+      "url": "https://dns.google/resolve?name=lamviecmuonnoi.com&type=A",
+      "exit": 0,
+      "status": 200,
+      "disabled_header": false,
+      "rcode": 3,
+      "answers": 0
+    },
+    {
+      "at": "2026-12-14T14:32:27.270970+00:00",
+      "url": "https://shop.tranhatam.com/",
+      "exit": 0,
+      "status": 402,
+      "disabled_header": true
+    },
+    {
+      "at": "2026-12-14T14:32:27.992808+00:00",
+      "url": "https://shop.tranhatam.com/api/webhooks/sepay",
+      "exit": 0,
+      "status": 402,
+      "disabled_header": true
+    },
+    {
+      "at": "2026-12-14T14:32:28.483367+00:00",
+      "url": "https://chotcoc.iai.one/",
+      "exit": 0,
+      "status": 402,
+      "disabled_header": true
+    },
+    {
+      "at": "2026-12-14T14:32:29.274173+00:00",
+      "url": "https://chotcoc.iai.one/api/webhooks/sepay",
+      "exit": 0,
+      "status": 402,
+      "disabled_header": true
+    },
+    {
+      "at": "2026-12-14T14:32:29.772264+00:00",
+      "url": "https://sach.tranhatam.com/",
+      "exit": 0,
+      "status": 402,
+      "disabled_header": true
+    },
+    {
+      "at": "2026-12-14T14:32:30.581512+00:00",
+      "url": "https://sach.tranhatam.com/api/webhooks/sepay",
+      "exit": 0,
+      "status": 402,
+      "disabled_header": true
+    }
+  ],
+  "chrome": {
+    "at": "2026-12-14T14:24:56.484Z",
+    "chrome": "160.0.8195.19",
+    "width": 390,
+    "method": "GET only; no checkout submission. Other origins and non-GETs blocked (including Turnstile).",
+    "conf": {
+      "salesOpen": {
+        "p5": true,
+        "p1": true,
+        "k1": true,
+        "k2": true,
+        "k3": true,
+        "k4": true,
+        "k5": true,
+        "bundle": true,
+        "p11": true
+      },
+      "turnstilePublicKeyPresent": true
+    },
+    "health": {
+      "build": {
+        "git_sha": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+        "version_id": "d757094b-d792-48e9-af47-dfabda42d037",
+        "version_tag": null,
+        "version_timestamp": "2026-12-08T04:47:55.60161Z"
+      },
+      "ok": true,
+      "environment": "production"
+    },
+    "catalog": 200,
+    "pages": [
+      {
+        "durationMs": 3842,
+        "sku": "p5",
+        "path": "/autopilot",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 3262,
+        "sku": "k1",
+        "path": "/kits/offer",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 3557,
+        "sku": "k2",
+        "path": "/kits/content-engine",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 3708,
+        "sku": "k3",
+        "path": "/kits/agent-pack",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 2929,
+        "sku": "k4",
+        "path": "/kits/checkout-delivery",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 3249,
+        "sku": "k5",
+        "path": "/kits/sop-300",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 3217,
+        "sku": "bundle",
+        "path": "/kits/bundle",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 3618,
+        "sku": "p11",
+        "path": "/kits/solo-legal",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      },
+      {
+        "durationMs": 4000,
+        "sku": "p1",
+        "path": "/x-ray/pro",
+        "status": 200,
+        "submitVisible": true,
+        "required": [
+          "consent_terms",
+          "consent_processing"
+        ],
+        "legalLinks": [
+          "/phap-ly/dieu-khoan",
+          "/phap-ly/hoan-tien",
+          "/phap-ly/bao-mat"
+        ],
+        "widthOk": true
+      }
+    ],
+    "legal": {
+      "dieu-khoan": {
+        "status": 200,
+        "heading": "Điều khoản",
+        "sellerTaxCode": false
+      },
+      "hoan-tien": {
+        "status": 200,
+        "heading": "Hoàn tiền",
+        "sellerTaxCode": false
+      },
+      "bao-mat": {
+        "status": 200,
+        "heading": "Bảo mật",
+        "sellerTaxCode": false
+      },
+      "nguoi-ban": {
+        "status": 200,
+        "heading": "Người bán",
+        "sellerTaxCode": true
+      }
+    },
+    "blocked": {
+      "POST:tranhatam.net": 14,
+      "GET:challenges.cloudflare.com": 13
+    },
+    "failed": []
+  },
+  "r2_verified": [
+    {
+      "key": "tranhatam-net-files/f3/bo-khoi-dong.zip",
+      "sku": "f3",
+      "sha256": "580ad6ec46e18e385e00e4c85d6c7451aeeb80afbb557122b0843dd4cb8dff72",
+      "entries": 42,
+      "bytes": 51684,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:06.571785+00:00"
+    },
+    {
+      "key": "tranhatam-net-files/kits/k1/bo-kit.zip",
+      "sku": "k1",
+      "sha256": "07af7b95536e7a75799bb6a561da7efe7b166ee13b9342133f431b587c8a8187",
+      "entries": 13,
+      "bytes": 1535002,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:08.378676+00:00"
+    },
+    {
+      "key": "tranhatam-net-files/kits/k2/bo-kit.zip",
+      "sku": "k2",
+      "sha256": "0327f7ab4a89a640758952cf56c694ca3c827dfe53f3cb38a68d291061536c62",
+      "entries": 13,
+      "bytes": 1641426,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:09.744154+00:00"
+    },
+    {
+      "key": "tranhatam-net-files/kits/k3/bo-kit.zip",
+      "sku": "k3",
+      "sha256": "55485d114f4152c3eec10df1632bb006c0d0da2dae8da6a60cbe88cca17441da",
+      "entries": 14,
+      "bytes": 1580946,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:11.234015+00:00"
+    },
+    {
+      "key": "tranhatam-net-files/kits/k4/bo-kit.zip",
+      "sku": "k4",
+      "sha256": "9cddbcf2b1a37cb368aad3c45088b77af236f72dbb395a524acebbf394ea2606",
+      "entries": 11,
+      "bytes": 1717443,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:12.555316+00:00"
+    },
+    {
+      "key": "tranhatam-net-files/kits/k5/bo-kit.zip",
+      "sku": "k5",
+      "sha256": "1a6523b695aa615af8359795519cd7319324b8ea7f6295fe422d03cdfd1d3081",
+      "entries": 308,
+      "bytes": 1968732,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:14.825349+00:00"
+    },
+    {
+      "key": "tranhatam-net-files/kits/p11/bo-kit.zip",
+      "sku": "p11",
+      "sha256": "87edea8b49588948724ba001c94f595a2471a3cf48c5219deec008c99dafaba2",
+      "entries": 7,
+      "bytes": 44210,
+      "crc_ok": true,
+      "match": true,
+      "checked_utc": "2026-12-14T14:17:16.316571+00:00"
+    }
+  ],
+  "r2_recheck": {
+    "method": "verify_net_packages.py <clean pack root> --r2-readback",
+    "exit": 0,
+    "matched_all_fields": true,
+    "source": "review28, node scripts/f3-pack.ts and node scripts/kit-pack.ts on dev + T1 + T2",
+    "not_used": "tranhatam-net-t2 a828ad7 F3 was stale (48624 bytes), rejected by guard"
+  },
+  "cloudflare_sepay": {
+    "cfNowNet": {
+      "t": 1797257650961,
+      "orders": {
+        "sql": "SELECT sku,status,count(*) n FROM orders GROUP BY sku,status",
+        "rows": [
+          {
+            "sku": "test-10k",
+            "status": "expired",
+            "n": 1
+          },
+          {
+            "sku": "test-10k",
+            "status": "refunded",
+            "n": 1
+          }
+        ],
+        "wrote": 0
+      },
+      "packages": {
+        "sql": "select key,length(value) metadata_bytes from settings where key like 'kit.%' or key like 'f3.%'",
+        "rows": [],
+        "wrote": 0
+      },
+      "r2": {
+        "total": 7,
+        "match": [
+          [
+            "f3/bo-khoi-dong.zip",
+            51684
+          ],
+          [
+            "kits/k1/bo-kit.zip",
+            1535002
+          ],
+          [
+            "kits/k2/bo-kit.zip",
+            1641426
+          ],
+          [
+            "kits/k3/bo-kit.zip",
+            1580946
+          ],
+          [
+            "kits/k4/bo-kit.zip",
+            1717443
+          ],
+          [
+            "kits/k5/bo-kit.zip",
+            1968732
+          ],
+          [
+            "kits/p11/bo-kit.zip",
+            44210
+          ]
+        ]
+      },
+      "version": [
+        {
+          "version_id": "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+          "percentage": 100
+        }
+      ],
+      "flags": [
+        [
+          "ENVIRONMENT",
+          "production"
+        ],
+        [
+          "SALES_BUNDLE",
+          "true"
+        ],
+        [
+          "SALES_K1",
+          "true"
+        ],
+        [
+          "SALES_K2",
+          "true"
+        ],
+        [
+          "SALES_K3",
+          "true"
+        ],
+        [
+          "SALES_K4",
+          "true"
+        ],
+        [
+          "SALES_K5",
+          "true"
+        ],
+        [
+          "SALES_P1",
+          "true"
+        ],
+        [
+          "SALES_P11",
+          "true"
+        ],
+        [
+          "SALES_P5",
+          "true"
+        ]
+      ]
+    },
+    "cfR21res": {
+      "at": 1797257893468,
+      "bindings": [
+        [
+          "DB",
+          "d1",
+          "afca786b-12b9-4e6e-8812-01b419769d2f"
+        ],
+        [
+          "FILES",
+          "r2_bucket",
+          "tranhatam-net-files"
+        ]
+      ],
+      "keys": [
+        [
+          "f3/bo-khoi-dong.zip",
+          51684,
+          null
+        ],
+        [
+          "kits/k1/bo-kit.zip",
+          1535002,
+          null
+        ],
+        [
+          "kits/k2/bo-kit.zip",
+          1641426,
+          null
+        ],
+        [
+          "kits/k3/bo-kit.zip",
+          1580946,
+          null
+        ],
+        [
+          "kits/k4/bo-kit.zip",
+          1717443,
+          null
+        ],
+        [
+          "kits/k5/bo-kit.zip",
+          1968732,
+          null
+        ],
+        [
+          "kits/p11/bo-kit.zip",
+          44210,
+          null
+        ]
+      ],
+      "meta": {
+        "sql": "SELECT key, length(value) AS bytes FROM settings WHERE key LIKE 'kit.%' OR key LIKE 'f3.%'",
+        "rows": [],
+        "writes": 0
+      },
+      "orders": {
+        "sql": "SELECT sku,status,count(*) n FROM orders GROUP BY sku,status",
+        "rows": [
+          {
+            "sku": "test-10k",
+            "status": "expired",
+            "n": 1
+          },
+          {
+            "sku": "test-10k",
+            "status": "refunded",
+            "n": 1
+          }
+        ],
+        "writes": 0
+      },
+      "logs": {
+        "sql": "SELECT result,count(*) n FROM reconciliation_rows GROUP BY result",
+        "rows": [
+          {
+            "result": "check_failed",
+            "n": 3
+          },
+          {
+            "result": "match",
+            "n": 3
+          }
+        ],
+        "writes": 0
+      }
+    },
+    "cfMetaNet21": {
+      "at": 1797258306134,
+      "version": "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+      "source": "wrangler",
+      "created": "2026-12-12T15:51:22.531977Z",
+      "deployment": "a537b43f-6a40-4ca1-992a-f3d2449b7eed",
+      "versions": [
+        {
+          "version_id": "22a1b8fd-72d2-442d-a5ba-1f3d315cf676",
+          "percentage": 100
+        }
+      ]
+    },
+    "sp21": {
+      "webhooks": [
+        [
+          "Universe staging",
+          "Api_Key",
+          true,
+          "In_only"
+        ],
+        [
+          "pay.iai.one",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "Sách THT - sach.tranhatam.com",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "Tranhatam.com - thanh toan (bản sao)",
+          "HMAC_SHA256",
+          false,
+          "In_only"
+        ],
+        [
+          "Chốt Cọc",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "Chốt Cọc / chotcoc",
+          "HMAC_SHA256",
+          false,
+          "In_only"
+        ],
+        [
+          "IAI Goi Viec - goiviec.iai.one",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "IAI Ban Giao - bangiao.iai.one",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "IAI Chốt Việc ?? chotviec.iai.one",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "Tranhatam.com - thanh toan",
+          "HMAC_SHA256",
+          true,
+          "In_only"
+        ],
+        [
+          "Namtrieu10D - giao hang",
+          "Api_Key",
+          true,
+          "In_only"
+        ]
+      ],
+      "next": false,
+      "failed": [
+        [
+          "Namtrieu10D - giao hang",
+          "2026-12-11T20:32:08+07:00",
+          402,
+          false
+        ],
+        [
+          "Namtrieu10D - giao hang",
+          "2026-12-11T20:29:46+07:00",
+          402,
+          false
+        ],
+        [
+          "Namtrieu10D - giao hang",
+          "2026-12-11T20:28:45+07:00",
+          402,
+          false
+        ],
+        [
+          "Chốt Cọc",
+          "2026-12-11T20:27:46+07:00",
+          402,
+          false
+        ],
+        [
+          "Chốt Cọc / chotcoc",
+          "2026-12-11T20:27:46+07:00",
+          402,
+          false
+        ],
+        [
+          "Namtrieu10D - giao hang",
+          "2026-12-11T20:27:45+07:00",
+          402,
+          false
+        ]
+      ],
+      "more": false,
+      "distinct": 1
+    },
+    "d1p21": {
+      "at": 1797257990072,
+      "out": [
+        {
+          "sql": "SELECT t.tenant_code,s.site_code,s.domain,s.active,EXISTS(SELECT 1 FROM service_api_keys k WHERE k.tenant_id=t.id AND k.site_id=s.id AND k.revoked_at IS NULL AND k.scopes_json LIKE '%internal:checkout-session:create%') AS checkout_key,(SELECT group_concat(DISTINCT a.provider_code||'/'||a.status||'/'||a.live_mode) FROM provider_accounts a WHERE a.tenant_id=t.id) AS tenant_provider FROM merchant_sites s JOIN tenants t ON t.id=s.tenant_id ORDER BY s.site_code",
+          "rows": [
+            {
+              "tenant_code": "aiaccountingloop",
+              "site_code": "aiaccountingloop",
+              "domain": "aiaccountingloop.com",
+              "active": 0,
+              "checkout_key": 1,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "dsts",
+              "site_code": "duongsaotoasang",
+              "domain": "duongsaotoasang.com",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "lamviecmuonnoi",
+              "site_code": "lamviecmuonnoi",
+              "domain": "lamviecmuonnoi.com",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "maytinhai",
+              "site_code": "maytinhai",
+              "domain": "maytinhai.org",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "muonnoi",
+              "site_code": "muonnoi",
+              "domain": "muonnoi.org",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "nguyenlananh",
+              "site_code": "nguyenlananh",
+              "domain": "nguyenlananh.com",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": "payos/pending_merchant_verification/0"
+            },
+            {
+              "tenant_code": "iai",
+              "site_code": "pay",
+              "domain": "pay.iai.one",
+              "active": 1,
+              "checkout_key": 0,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "probe",
+              "site_code": "probe",
+              "domain": "example.com",
+              "active": 1,
+              "checkout_key": 0,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "tramsaigon",
+              "site_code": "tramsaigon",
+              "domain": "tramsaigon.com",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": null
+            },
+            {
+              "tenant_code": "tranhatam",
+              "site_code": "tranhatam",
+              "domain": "tranhatam.com",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": "payos/active/1,sepay/active/1"
+            },
+            {
+              "tenant_code": "tranhatam",
+              "site_code": "tranhatam-net",
+              "domain": "tranhatam.net",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": "payos/active/1,sepay/active/1"
+            },
+            {
+              "tenant_code": "vetuonglai",
+              "site_code": "vetuonglai-member",
+              "domain": "member.vetuonglai.com",
+              "active": 1,
+              "checkout_key": 1,
+              "tenant_provider": "payos/active/1"
+            }
+          ],
+          "writes": 0
+        },
+        {
+          "sql": "SELECT s.site_code, p.payment_status,p.fulfillment_status,p.provider_code,p.currency,count(*) AS n FROM payment_intents p join merchant_sites s ON s.id=p.site_id AND s.tenant_id=p.tenant_id GROUP BY 1,2,3,4,5 ORDER BY s.site_code",
+          "rows": [
+            {
+              "site_code": "duongsaotoasang",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 20
+            },
+            {
+              "site_code": "lamviecmuonnoi",
+              "payment_status": "provider_error",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 2
+            },
+            {
+              "site_code": "maytinhai",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 2
+            },
+            {
+              "site_code": "muonnoi",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 6
+            },
+            {
+              "site_code": "nguyenlananh",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 91
+            },
+            {
+              "site_code": "nguyenlananh",
+              "payment_status": "paid",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 1
+            },
+            {
+              "site_code": "pay",
+              "payment_status": "provider_error",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 1
+            },
+            {
+              "site_code": "probe",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 2
+            },
+            {
+              "site_code": "tramsaigon",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 2
+            },
+            {
+              "site_code": "tranhatam",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 4
+            },
+            {
+              "site_code": "tranhatam",
+              "payment_status": "paid",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 1
+            },
+            {
+              "site_code": "tranhatam-net",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "sepay",
+              "currency": "VND",
+              "n": 1
+            },
+            {
+              "site_code": "tranhatam-net",
+              "payment_status": "paid",
+              "fulfillment_status": "pending",
+              "provider_code": "sepay",
+              "currency": "VND",
+              "n": 2
+            },
+            {
+              "site_code": "vetuonglai-member",
+              "payment_status": "created",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 35
+            },
+            {
+              "site_code": "vetuonglai-member",
+              "payment_status": "provider_error",
+              "fulfillment_status": "pending",
+              "provider_code": "payos",
+              "currency": "VND",
+              "n": 5
+            }
+          ],
+          "writes": 0
+        },
+        {
+          "sql": "SELECT t.tenant_code,l.transfer_type,l.transfer_status,l.currency,count(*) AS n FROM ledger_transfers l join tenants t ON t.id=l.tenant_id GROUP BY 1,2,3,4 ORDER BY 1",
+          "rows": [
+            {
+              "tenant_code": "nguyenlananh",
+              "transfer_type": "payment_capture",
+              "transfer_status": "posted",
+              "currency": "VND",
+              "n": 1
+            },
+            {
+              "tenant_code": "nguyenlananh",
+              "transfer_type": "payment_refund",
+              "transfer_status": "posted",
+              "currency": "VND",
+              "n": 1
+            },
+            {
+              "tenant_code": "tranhatam",
+              "transfer_type": "payment_capture",
+              "transfer_status": "posted",
+              "currency": "VND",
+              "n": 3
+            }
+          ],
+          "writes": 0
+        }
+      ]
+    },
+    "payReason21": {
+      "at": 1797258024500,
+      "out": [
+        {
+          "sql": "SELECT s.domain, CASE WHEN p.internal_order_id LIKE 'THTNET-%' THEN 'THTNET' WHEN upper(p.internal_order_id) LIKE '%TEST%' OR upper(p.internal_order_id) LIKE '%PROBE%' OR upper(p.internal_order_id) LIKE '%SMOKE%' THEN 'test_like' ELSE 'other' END AS pattern,p.created_at,p.paid_at,p.amount,p.currency,p.payment_status,(SELECT count(*) FROM refunds r WHERE r.payment_intent_id=p.id) AS refund_rows,(SELECT count(*) FROM email_receipts e WHERE e.payment_intent_id=p.id AND e.status='sent') AS smtp_sent FROM payment_intents p JOIN merchant_sites s ON p.site_id=s.id WHERE p.payment_status='paid' OR s.site_code='tranhatam-net'",
+          "rows": [
+            {
+              "domain": "tranhatam.com",
+              "pattern": "other",
+              "created_at": "2026-05-05T18:05:03.561Z",
+              "paid_at": "2026-05-05T18:05:56.434Z",
+              "amount": 5000,
+              "currency": "VND",
+              "payment_status": "paid",
+              "refund_rows": 0,
+              "smtp_sent": 0
+            },
+            {
+              "domain": "nguyenlananh.com",
+              "pattern": "other",
+              "created_at": "2026-07-19T16:55:51.507Z",
+              "paid_at": "2026-07-19T16:57:15.167Z",
+              "amount": 175000,
+              "currency": "VND",
+              "payment_status": "paid",
+              "refund_rows": 0,
+              "smtp_sent": 0
+            },
+            {
+              "domain": "tranhatam.net",
+              "pattern": "THTNET",
+              "created_at": "2026-12-08T04:14:20.544Z",
+              "paid_at": "2026-12-08T08:57:20.277Z",
+              "amount": 10000,
+              "currency": "VND",
+              "payment_status": "paid",
+              "refund_rows": 0,
+              "smtp_sent": 0
+            },
+            {
+              "domain": "tranhatam.net",
+              "pattern": "THTNET",
+              "created_at": "2026-12-11T13:26:17.942Z",
+              "paid_at": "2026-12-11T13:27:46.498Z",
+              "amount": 10000,
+              "currency": "VND",
+              "payment_status": "paid",
+              "refund_rows": 0,
+              "smtp_sent": 0
+            },
+            {
+              "domain": "tranhatam.net",
+              "pattern": "THTNET",
+              "created_at": "2026-12-11T13:34:00.219Z",
+              "paid_at": null,
+              "amount": 10000,
+              "currency": "VND",
+              "payment_status": "created",
+              "refund_rows": 0,
+              "smtp_sent": 0
+            }
+          ],
+          "writes": 0
+        }
+      ]
+    },
+    "p21events": {
+      "at": 1797258132311,
+      "out": [
+        {
+          "sql": "SELECT substr(e.received_at,1,10) day,e.signature_valid,e.processed,COUNT(*) n FROM provider_events e JOIN tenants t ON t.id=e.tenant_id WHERE t.tenant_code='tranhatam' AND e.provider_code='sepay' AND e.received_at>='2026-12-07' GROUP BY 1,2,3",
+          "rows": [
+            {
+              "day": "2026-12-08",
+              "signature_valid": 1,
+              "processed": 1,
+              "n": 1
+            },
+            {
+              "day": "2026-12-11",
+              "signature_valid": 1,
+              "processed": 1,
+              "n": 1
+            }
+          ],
+          "writes": 0
+        },
+        {
+          "sql": "SELECT c.case_type,c.case_status,COUNT(*) n FROM reconciliation_cases c JOIN tenants t ON t.id=c.tenant_id WHERE t.tenant_code='tranhatam' AND c.provider_code='sepay' AND c.created_at>='2026-12-07' GROUP BY 1,2",
+          "rows": [],
+          "writes": 0
+        },
+        {
+          "sql": "SELECT s.domain,a.status,count(*) n FROM sepay_settlement_outbox a JOIN payment_intents p ON a.payment_intent_id=p.id JOIN merchant_sites s ON p.site_id=s.id WHERE s.site_code='tranhatam-net' GROUP BY 1,2",
+          "rows": [
+            {
+              "domain": "tranhatam.net",
+              "status": "done",
+              "n": 2
+            }
+          ],
+          "writes": 0
+        }
+      ]
+    },
+    "match21": {
+      "gw_at": 1797258090214,
+      "net_at": 1797258093902,
+      "writes": [
+        0,
+        0
+      ],
+      "rows": [
+        {
+          "created": "2026-12-11T13:34:00.219Z",
+          "amount": 10000,
+          "gateway": "created",
+          "site": "expired",
+          "site_sku": "test-10k",
+          "amount_match": true,
+          "k25_receipt_exact_id": false,
+          "pio": true,
+          "sepay_match": []
+        },
+        {
+          "created": "2026-12-08T04:14:20.544Z",
+          "amount": 10000,
+          "gateway": "paid",
+          "site": null,
+          "site_sku": null,
+          "amount_match": null,
+          "k25_receipt_exact_id": true,
+          "pio": true,
+          "sepay_match": [
+            "2026-12-08T15:57:00+07:00",
+            "2026-12-08T11:16:00+07:00"
+          ]
+        },
+        {
+          "created": "2026-12-11T13:26:17.942Z",
+          "amount": 10000,
+          "gateway": "paid",
+          "site": "refunded",
+          "site_sku": "test-10k",
+          "amount_match": true,
+          "k25_receipt_exact_id": false,
+          "pio": true,
+          "sepay_match": [
+            "2026-12-11T20:27:00+07:00"
+          ]
+        }
+      ],
+      "sepay_window": "2026-12-08..14",
+      "bank": "MB",
+      "more": false,
+      "dates_10k_in": [
+        [
+          "2026-12-11T20:27:00+07:00",
+          true
+        ],
+        [
+          "2026-12-08T15:57:00+07:00",
+          true
+        ],
+        [
+          "2026-12-08T11:16:00+07:00",
+          true
+        ]
+      ],
+      "method": "bounded full PIO code extracted from content + amount, not provider payment_code",
+      "out_10k_20k_30k": [],
+      "status": "No personal data or references persisted"
+    },
+    "netLedger21": {
+      "sql": "SELECT l.kind,l.reconciled,l.currency,count(*) n,sum(l.amount) vnd FROM ledger_entries l JOIN orders o ON l.order_id=o.id WHERE o.sku='test-10k' GROUP BY 1,2,3",
+      "at": 1797258552692,
+      "r": [
+        {
+          "kind": "hoan",
+          "reconciled": 0,
+          "currency": "VND",
+          "n": 1,
+          "vnd": 10000
+        },
+        {
+          "kind": "thu",
+          "reconciled": 0,
+          "currency": "VND",
+          "n": 1,
+          "vnd": 10000
+        }
+      ],
+      "writes": 0,
+      "errors": []
+    }
+  },
+  "direct_app_readbacks": [
+    {
+      "name": "iai-goiviec",
+      "match": true,
+      "at": 1797258616879,
+      "versions": [
+        {
+          "version_id": "d99edc34-c6dc-4fe3-9530-3d3280d0191c",
+          "percentage": 100
+        }
+      ],
+      "flags": [
+        [
+          "DEMO_MODE",
+          "false"
+        ]
+      ],
+      "paid": {
+        "sql": "SELECT o.plan_id,o.amount,o.status,o.is_demo,o.paid_at,o.fulfilled_at,o.payment_provider,length(o.order_code) as len,count(distinct e.reference) AS events, count(distinct l.id) AS ledger_rows FROM orders o LEFT JOIN sepay_events e ON o.id=e.order_id LEFT JOIN ledger l ON l.order_id=o.id AND l.amount=o.amount WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id LIMIT 15",
+        "rows": [
+          {
+            "plan_id": "kit",
+            "amount": 490000,
+            "status": "paid",
+            "is_demo": 0,
+            "paid_at": "2026-11-18T14:14:01.475Z",
+            "fulfilled_at": "2026-11-18T14:14:01.554Z",
+            "payment_provider": "sepay",
+            "len": 16,
+            "events": 1,
+            "ledger_rows": 1
+          }
+        ],
+        "writes": 0
+      },
+      "schema": {
+        "sql": "SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE '%download%' OR name LIKE '%invoice%' OR name LIKE '%refund%' OR name LIKE '%receipt%' OR name LIKE '%fulfil%')",
+        "rows": [],
+        "writes": 0
+      },
+      "volume": {
+        "sql": "SELECT status AS status,count(*) n FROM orders group by 1",
+        "rows": [
+          {
+            "status": "paid",
+            "n": 1
+          }
+        ],
+        "writes": 0
+      }
+    },
+    {
+      "name": "iai-ban-giao",
+      "match": true,
+      "at": 1797258620649,
+      "versions": [
+        {
+          "version_id": "a17997fc-f239-437f-8973-38713eefac94",
+          "percentage": 100
+        }
+      ],
+      "flags": [],
+      "paid": {
+        "sql": "SELECT o.product_id,o.amount,o.status,o.mode,o.paid_at,length(o.payment_code) as len,e.status AS event_status, count(distinct e.event_key) AS events,(SELECT count(*) FROM entitlements a WHERE a.user_id=o.user_id AND a.product_id=o.product_id AND a.mode=o.mode AND a.project_id IS o.project_id AND a.created_at=o.paid_at) AS same_time_grants FROM orders o LEFT JOIN payment_events e ON o.id=e.order_id AND e.amount=o.amount WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id,e.status LIMIT 15",
+        "rows": [
+          {
+            "product_id": "kit",
+            "amount": 490000,
+            "status": "paid",
+            "mode": "live",
+            "paid_at": 1795009200000,
+            "len": 18,
+            "event_status": "matched",
+            "events": 1,
+            "same_time_grants": 0
+          }
+        ],
+        "writes": 0
+      },
+      "schema": {
+        "sql": "SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE '%download%' OR name LIKE '%invoice%' OR name LIKE '%refund%' OR name LIKE '%receipt%' OR name LIKE '%fulfil%')",
+        "rows": [],
+        "writes": 0
+      },
+      "volume": {
+        "sql": "SELECT status AS status,count(*) n FROM orders group by 1",
+        "rows": [
+          {
+            "status": "paid",
+            "n": 1
+          }
+        ],
+        "writes": 0
+      }
+    },
+    {
+      "name": "iai-chot-viec",
+      "match": true,
+      "at": 1797258625515,
+      "versions": [
+        {
+          "version_id": "e14d333f-c3c5-4d1d-a4b2-483665a6c1e1",
+          "percentage": 100
+        }
+      ],
+      "flags": [
+        [
+          "COMMERCE_ENABLED",
+          "true"
+        ]
+      ],
+      "paid": {
+        "sql": "SELECT o.product_id,o.amount,o.state,o.paid_at,o.payment_provider, length(o.order_code) AS len, count(distinct e.reference) AS events, count(distinct a.id) AS grants FROM orders o LEFT JOIN payment_events e ON o.id=e.order_id AND o.amount=e.amount LEFT JOIN entitlements a ON a.order_id=o.id WHERE o.paid_at IS NOT NULL AND o.amount=490000 GROUP BY o.id LIMIT 15",
+        "rows": [
+          {
+            "product_id": "kit",
+            "amount": 490000,
+            "state": "paid",
+            "paid_at": 1795008152629,
+            "payment_provider": "sepay",
+            "len": 16,
+            "events": 1,
+            "grants": 0
+          }
+        ],
+        "writes": 0
+      },
+      "schema": {
+        "sql": "SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE '%download%' OR name LIKE '%invoice%' OR name LIKE '%refund%' OR name LIKE '%receipt%' OR name LIKE '%fulfil%')",
+        "rows": [],
+        "writes": 0
+      },
+      "volume": {
+        "sql": "SELECT state AS status,count(*) n FROM orders group by 1",
+        "rows": [
+          {
+            "status": "paid",
+            "n": 1
+          },
+          {
+            "status": "pending",
+            "n": 2
+          }
+        ],
+        "writes": 0
+      }
+    }
+  ],
+  "direct_bank_matches": [
+    {
+      "name": "iai-goiviec",
+      "checked": 1797258694346,
+      "writes": 0,
+      "paid_at": "2026-11-18T14:14:01.475Z",
+      "amount": 490000,
+      "n": 1,
+      "events": [
+        {
+          "status": "paid",
+          "bankTimestamp": "2026-11-18T21:13:00+07:00",
+          "structuredCodeExact": true,
+          "matchedContent": true
+        }
+      ]
+    },
+    {
+      "name": "iai-ban-giao",
+      "checked": 1797258699811,
+      "writes": 0,
+      "paid_at": 1795009200000,
+      "amount": 490000,
+      "n": 1,
+      "events": [
+        {
+          "status": "paid",
+          "bankTimestamp": "2026-11-18T20:40:00+07:00",
+          "structuredCodeExact": true,
+          "matchedContent": true
+        }
+      ]
+    },
+    {
+      "name": "iai-chot-viec",
+      "checked": 1797258703484,
+      "writes": 0,
+      "paid_at": 1795008152629,
+      "amount": 490000,
+      "n": 1,
+      "events": [
+        {
+          "status": "paid",
+          "bankTimestamp": "2026-11-18T20:22:00+07:00",
+          "structuredCodeExact": true,
+          "matchedContent": true
+        }
+      ]
+    }
+  ],
+  "ban_giao_fk": {
+    "sql": "SELECT o.product_id,o.mode,COUNT(*) n,COUNT(a.id) via_order_id, SUM(CASE WHEN a.user_id=o.user_id AND a.product_id=o.product_id AND a.project_id IS o.project_id AND a.mode=o.mode THEN 1 ELSE 0 END) same_subject, SUM(CASE WHEN a.starts_at<=unixepoch()*1000 AND (a.expires_at IS NULL OR a.expires_at>unixepoch()*1000) THEN 1 ELSE 0 END) active_window, (SELECT count(*) FROM pragma_foreign_key_list('entitlements') WHERE \"table\"='orders' AND \"from\"='id' AND \"to\"='id') fk FROM orders o LEFT JOIN entitlements a ON a.id=o.id WHERE o.status='paid' AND o.mode='live' AND o.amount=490000 GROUP BY 1,2",
+    "at": 1797258709148,
+    "r": [
+      {
+        "product_id": "kit",
+        "mode": "live",
+        "n": 1,
+        "via_order_id": 1,
+        "same_subject": 1,
+        "active_window": 1,
+        "fk": 1
+      }
+    ],
+    "writes": 0,
+    "errors": []
+  },
+  "local_review": {
+    "base": "fac66c9cc8cc1c7f552ac6841da62ba37618e22b",
+    "patches": {
+      "TRANHATAM_NET_T1_REVIEW_2026-12-14.patch": "5f27c3822c4555ab2ae7002c925082ec8355a2bad48f6391fa91ae9db8035129",
+      "TRANHATAM_NET_T2_REVIEW_2026-12-14.patch": "0950ef1a44af29bdb01a9a3f63a0007a248d0dea5c4e964c2db1d33aa4b20113"
+    },
+    "files": {
+      "apps/api/src/providers/pay-iai-one.ts": "6d270c64234563c1f7e0efa0a1b6b2d77262bfc472f116682623530844882ec9",
+      "apps/api/src/teams/t1/reconcile.ts": "e7630f9b62e79748cf473fa291055f10e4c8dcea9b08144b74305db01e328ef3",
+      "tests/t1-doi-soat.test.ts": "95b60a27d175c79384287793567b51732bda68677e1190b7e7fe8c0e4d3363ed",
+      "tests/t1-pay-iai-one.test.ts": "3573e7aab97dcfebb2003dac1fab18ec6e8aac7ffca83be6d46a6066039853e7",
+      "apps/api/src/teams/t1/lifecycle.ts": "389b6b0f36cea8b8c3c10f26cfc15cb4ee5fe9e257dafa0a0599fdb5f2f20979",
+      "apps/api/src/teams/t1/orders.ts": "97c34054534d16772d4b7fb89f2be502cb6d9bf982db93680eacbaab3ff7954d",
+      "tests/t1-pay-refund.test.ts": "120f9b2b61e9c050068b6dd9dc535aae0c51ae55cf90ec38de13f1dd43d026b9",
+      "apps/api/src/teams/t2/kits.ts": "afed555e53183cd3af2bb7ada14b384d2f11485fe4e41d35130e47bbfb3991cb",
+      "tests/t2-pay-refund.test.ts": "40fefba6736bcae46abef4e5ae61cec54311490c1a596650f29da61699487382"
+    },
+    "manifest_sha256": "172ee92d2871c027013806bbe8863f682675c30b4c2a3f3fa2d5ffc8a57a9bfd"
+  },
+  "local_tests": {
+    "runtime": "Node 24.22.1, test-mode Miniflare, SQLite and fixture SePay, no real mail or bank",
+    "baseline": {
+      "argv": "verify_net_pay.py NET PAY --baseline",
+      "exit": 1,
+      "failed": 38,
+      "total": 38,
+      "observation": "when HTTP 503 replaces payment detail, order already paid; expected pending. First failing assertion in each test, not evidence that 38 real orders failed."
+    },
+    "on_dev_T1_T2": {
+      "argv": "verify_net_pay.py NET PAY --review",
+      "exit": 0,
+      "passed": 38,
+      "total": 38,
+      "cases": [
+        {
+          "label": "p5-essential",
+          "storage": "admin",
+          "vnd": 27860000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "p5-essential",
+          "storage": "r2_only",
+          "vnd": 27860000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "p5-growth",
+          "storage": "admin",
+          "vnd": 41860000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "p5-growth",
+          "storage": "r2_only",
+          "vnd": 41860000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "p5-authority",
+          "storage": "admin",
+          "vnd": 69860000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "p5-authority",
+          "storage": "r2_only",
+          "vnd": 69860000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "p1-pro",
+          "storage": "admin",
+          "vnd": 1290000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-pro",
+          "storage": "r2_only",
+          "vnd": 1290000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-deep",
+          "storage": "admin",
+          "vnd": 3900000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-deep",
+          "storage": "r2_only",
+          "vnd": 3900000,
+          "grants": 1,
+          "downloads": 0,
+          "mails": 1,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k1",
+          "storage": "admin",
+          "vnd": 790000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": true,
+          "refundedSku": "k1",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k1",
+          "storage": "r2_only",
+          "vnd": 790000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": true,
+          "refundedSku": "k1",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k2",
+          "storage": "admin",
+          "vnd": 1290000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k2",
+          "storage": "r2_only",
+          "vnd": 1290000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k3",
+          "storage": "admin",
+          "vnd": 1990000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k3",
+          "storage": "r2_only",
+          "vnd": 1990000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k4",
+          "storage": "admin",
+          "vnd": 1290000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k4",
+          "storage": "r2_only",
+          "vnd": 1290000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k5",
+          "storage": "admin",
+          "vnd": 2490000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k5",
+          "storage": "r2_only",
+          "vnd": 2490000,
+          "grants": 1,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "bundle",
+          "storage": "admin",
+          "vnd": 5900000,
+          "grants": 5,
+          "downloads": 5,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "bundle",
+          "storage": "r2_only",
+          "vnd": 5900000,
+          "grants": 5,
+          "downloads": 5,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-pro+k1",
+          "storage": "admin",
+          "vnd": 2080000,
+          "grants": 2,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-pro+k1",
+          "storage": "r2_only",
+          "vnd": 2080000,
+          "grants": 2,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-deep+k1",
+          "storage": "admin",
+          "vnd": 4690000,
+          "grants": 2,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "p1-deep+k1",
+          "storage": "r2_only",
+          "vnd": 4690000,
+          "grants": 2,
+          "downloads": 1,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "",
+          "reconciled": 1,
+          "refund_local": false
+        },
+        {
+          "label": "k1+p11",
+          "storage": "admin",
+          "vnd": 1780000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k1+p11",
+          "storage": "r2_only",
+          "vnd": 1780000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k2+p11",
+          "storage": "admin",
+          "vnd": 2280000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k2+p11",
+          "storage": "r2_only",
+          "vnd": 2280000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k3+p11",
+          "storage": "admin",
+          "vnd": 2980000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k3+p11",
+          "storage": "r2_only",
+          "vnd": 2980000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k4+p11",
+          "storage": "admin",
+          "vnd": 2280000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k4+p11",
+          "storage": "r2_only",
+          "vnd": 2280000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k5+p11",
+          "storage": "admin",
+          "vnd": 3480000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "k5+p11",
+          "storage": "r2_only",
+          "vnd": 3480000,
+          "grants": 2,
+          "downloads": 2,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "bundle+p11",
+          "storage": "admin",
+          "vnd": 6890000,
+          "grants": 6,
+          "downloads": 6,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        },
+        {
+          "label": "bundle+p11",
+          "storage": "r2_only",
+          "vnd": 6890000,
+          "grants": 6,
+          "downloads": 6,
+          "mails": 2,
+          "f3": false,
+          "refundedSku": "p11",
+          "reconciled": 1,
+          "refund_local": true
+        }
+      ]
+    },
+    "other_modes": {
+      "--site-only": "38/38, release source + original F05 & REFUND, no gateway patch",
+      "default": "38/38 original pair with gateway reconciliation patch"
+    },
+    "tests_do_not_sum": true,
+    "storage": {
+      "admin": "admin API fixture upload with metadata",
+      "r2_only": "7 rebuilt packages, sha256 identical to R2. No package metadata. Bank code in content only."
+    },
+    "event_model": "Bad signature, correct signature and retry, second real-transfer-shaped ID and retry per case. One capture, one review, balance check, amount lookup 503 then recovery, grants, downloads, synthetic refunds. No new bank order.",
+    "separate_checks": [
+      {
+        "patch": "T1",
+        "tsc": 0,
+        "vitest": 0,
+        "files": 70,
+        "passed": 377,
+        "total": 377
+      },
+      {
+        "patch": "T2",
+        "tsc": 0,
+        "vitest": 0,
+        "files": 70,
+        "passed": 364,
+        "total": 364
+      }
+    ],
+    "both": {
+      "cmd": "pnpm check",
+      "exit": 0,
+      "files": 71,
+      "passed": 379,
+      "total": 379,
+      "astro": 32,
+      "guardian_files": 36,
+      "guardian_violations": 0,
+      "queue_tests": 9,
+      "worker": "dry-run"
+    },
+    "packages": {
+      "cmd": "PACK_ROOT=<verified root> python3 -B -m unittest test_net_packages.py",
+      "exit": 0,
+      "passed": 12,
+      "total": 12
+    },
+    "log_hashes_only": {
+      "review29.log": "e116dbe7f803cc3f0eba1f9bfb37387a298a7758682e532b09341bba425f2dd2",
+      "base29.log": "c640a139b3db81b0bfb108580ff2b29fc2ed41b3d5646f5fa1c4bad7baee8e6a",
+      "check28.log": "6fa4a98bf73753e45fb4026486634357fea4a4cd3efa00172aacefcceb484049",
+      "isolated-T1.log": "2c79c06146cc45054a228ce30508e6cc78fc4fcb29ffac317ebc4d0f090e9404",
+      "isolated-T2.log": "02bf0930cc15cbd12f020046559a388aef56d57aebe306691e3fae84423799c8",
+      "pk32.log": "89efbf7e2965dc66ccc8c96354ad5ae99319ed7cfca2abacc7a322a2646cee4a"
+    }
+  },
+  "universe": {
+    "dev": "/Users/tranhatam/Dev/Universe.iai.one/universe-iai-v5.1-ga/../audits/2026-12-14-univ-1412-dev-zA7rh5gz",
+    "patch_sha256": "dc336b19bd9c0fa9257499db11a970dc97a1e74e1725ef40ab6f95ea0d41c448",
+    "qa": "/Users/tranhatam/Dev/Universe.iai.one/universe-iai-v5.1-ga/docs/evidence/UNIV-1412-QA-2026-12-14/PAGES-R2",
+    "sha256sums_verified": 13,
+    "report_digest": "ff22092619e5e05c2ad43368e2b5cb921988976a0c28c5532870c0c3897c9ab0",
+    "pages_local": "6/6 per QA report. Does not include real Google or payments."
+  },
+  "replay_files": {
+    "net_pay_cases.ts": "7e938bf171af489d2d4f35ac80dc41c614557b7fe6928787bc6bf1e7eb2bf49c",
+    "verify_net_pay.py": "3b6c5062ee367816af4aaae8750163420568e856cd91d7e1c1b55e354e8b5c30",
+    "verify_net_packages.py": "7329ff9246909b89305ba40744390c286be5932f2b68f4f3247cc37ebc068cb3",
+    "test_net_packages.py": "217c5ea0ce48f9b8dd95d9466b8c6031ab7c86f4d6dab727115854f40d836487"
+  },
+  "effects": {
+    "production_changes": false,
+    "payments_or_refunds_initiated": false,
+    "committed_pushed_or_deployed": false,
+    "draft_pr_approval": "pending"
+  }
+}

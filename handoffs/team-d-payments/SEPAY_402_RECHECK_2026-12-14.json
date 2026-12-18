@@ -1,0 +1,615 @@
+{
+  "as_of": "2026-12-14T14:38:25+07:00",
+  "source": "SePay MCP (01–14/12, ICT), console SePay, Vercel MCP, màn hình Billing, Cloudflare D1 read-only và GET trực tiếp",
+  "scope": "worktree + provider readback; production HOLD",
+  "tools": {
+    "sepay_marketplace": "sepayvn/sepay-skills",
+    "source_commit": "08ad04c6482b876e67dca83799c5baad96b5d100",
+    "plugin": "sepay@sepay 1.0.4 installed enabled",
+    "skill_sha256": "c89b22f67eed5270e8841dd6511c37f48fb6fc19638a8b5f86f0d37d9a933525",
+    "cli": "0.1.9 8a9e400",
+    "cli_installer_sha256": "3c59bb68cdfeb8b52223c83f556582fa1a6cc6526d93adab8226bb50d5a153bc",
+    "cli_login": false,
+    "api_used": "SePay MCP"
+  },
+  "sepay": {
+    "checked_at": "2026-12-14 07:32:28 UTC",
+    "active": 9,
+    "total": 11,
+    "observed": [
+      {
+        "name": "pay.iai.one",
+        "authen_type": "HMAC_SHA256",
+        "active": true,
+        "is_verify_payment": true,
+        "deliverable": true
+      },
+      {
+        "name": "Chốt Cọc",
+        "authen_type": "HMAC_SHA256",
+        "active": true,
+        "is_verify_payment": false,
+        "deliverable": true
+      },
+      {
+        "name": "Chốt Cọc / chotcoc",
+        "authen_type": "HMAC_SHA256",
+        "active": false,
+        "is_verify_payment": true,
+        "deliverable": false
+      },
+      {
+        "name": "Namtrieu10D - giao hang",
+        "authen_type": "Api_Key",
+        "active": true,
+        "is_verify_payment": true,
+        "deliverable": true
+      }
+    ],
+    "failed": [
+      {
+        "name": "Namtrieu10D - giao hang",
+        "http": 402,
+        "at": "2026-12-11T20:32:08+07:00",
+        "replay": false
+      },
+      {
+        "name": "Namtrieu10D - giao hang",
+        "http": 402,
+        "at": "2026-12-11T20:29:46+07:00",
+        "replay": false
+      },
+      {
+        "name": "Namtrieu10D - giao hang",
+        "http": 402,
+        "at": "2026-12-11T20:28:45+07:00",
+        "replay": false
+      },
+      {
+        "name": "Chốt Cọc",
+        "http": 402,
+        "at": "2026-12-11T20:27:46+07:00",
+        "replay": false
+      },
+      {
+        "name": "Chốt Cọc / chotcoc",
+        "http": 402,
+        "at": "2026-12-11T20:27:46+07:00",
+        "replay": false
+      },
+      {
+        "name": "Namtrieu10D - giao hang",
+        "http": 402,
+        "at": "2026-12-11T20:27:45+07:00",
+        "replay": false
+      }
+    ],
+    "unique_tx": 1,
+    "more": false,
+    "pay_match": [
+      [
+        200,
+        "2026-12-11T20:27:47+07:00"
+      ]
+    ],
+    "matched_pio": true
+  },
+  "outgoing_matching_amount": {
+    "sameAccount": true,
+    "error": false,
+    "amount": 10000,
+    "currency": "VND",
+    "from": "2026-12-11",
+    "until": "2026-12-14",
+    "count": 0,
+    "after": 0,
+    "matchingPIO": 0,
+    "has_more": false,
+    "hidden": []
+  },
+  "cloudflare": [
+    {
+      "db": "pay-iai-one-prod",
+      "at": 1797233296828,
+      "columns": [
+        "site",
+        "payment_status",
+        "fulfillment_status",
+        "amount",
+        "currency",
+        "paid_at",
+        "intents",
+        "attempts",
+        "refunds",
+        "captures",
+        "posting",
+        "entries",
+        "delta"
+      ],
+      "rows": [
+        [
+          "tranhatam-net",
+          "paid",
+          "pending",
+          10000,
+          "VND",
+          "2026-12-11T13:27:46.498Z",
+          1,
+          1,
+          0,
+          1,
+          "posted",
+          2,
+          0
+        ]
+      ],
+      "writes": 0
+    },
+    {
+      "db": "tranhatam-net",
+      "at": 1797233295601,
+      "columns": [
+        "sku",
+        "status",
+        "amount",
+        "currency",
+        "paid_at",
+        "delivered_at",
+        "refunded_at",
+        "refund_rows",
+        "local_ledger",
+        "checks"
+      ],
+      "rows": [
+        [
+          "test-10k",
+          "refunded",
+          10000,
+          "VND",
+          "2026-12-11T13:27:46.498Z",
+          "2026-12-11T13:28:35.947Z",
+          "2026-12-11T13:33:03.259Z",
+          1,
+          "thu/10000/0,hoan/10000/0",
+          "2026-12-12/check_failed,2026-12-13/check_failed,2026-12-14/check_failed"
+        ]
+      ],
+      "writes": 0
+    }
+  ],
+  "vercel": {
+    "team": "tranhatam-6714s-projects",
+    "observed_invoice": {
+      "issued": "2026-11-25",
+      "currency": "USD",
+      "overdue": 21.24,
+      "paid_by_agent": false
+    },
+    "get": [
+      "https://shop.tranhatam.com/\nHTTP/2 402 \ncontent-type: text/plain; charset=utf-8\ndate: Mon, 14 Dec 2026 07:38:23 GMT\nserver: Vercel\nx-vercel-error: DEPLOYMENT_DISABLED",
+      "https://shop.tranhatam.com/api/webhooks/sepay\nHTTP/2 402 \ncontent-type: text/plain; charset=utf-8\ndate: Mon, 14 Dec 2026 07:38:24 GMT\nserver: Vercel\nx-vercel-error: DEPLOYMENT_DISABLED",
+      "https://chotcoc.iai.one/\nHTTP/2 402 \ncontent-type: text/plain; charset=utf-8\ndate: Mon, 14 Dec 2026 07:38:24 GMT\nserver: Vercel\nx-vercel-error: DEPLOYMENT_DISABLED",
+      "https://chotcoc.iai.one/api/webhooks/sepay\nHTTP/2 402 \ncontent-type: text/plain; charset=utf-8\ndate: Mon, 14 Dec 2026 07:38:25 GMT\nserver: Vercel\nx-vercel-error: DEPLOYMENT_DISABLED"
+    ],
+    "deployments": [
+      {
+        "domain": "shop.tranhatam.com",
+        "id": "dpl_Hzbux154PCPDUyvXDNtZ2ne5XZTy",
+        "source": "86904bb9ca421c799b7556a692139b1bea0eea5e",
+        "env_names_present": [
+          "CHECKOUT_ENABLED",
+          "SEPAY_API_KEY",
+          "BANK_CODE",
+          "BANK_ACCOUNT_NO"
+        ]
+      },
+      {
+        "domain": "chotcoc.iai.one",
+        "id": "dpl_3Hk1imb3VvjLL2t7Vm9n9D8TmJMU",
+        "source": "d067fd632d182a52da93c54d8d0d59d114b16288",
+        "env_names_present": [
+          "BLOB_STORE_ID",
+          "SEPAY_WEBHOOK_SECRET",
+          "SEPAY_API_KEY"
+        ],
+        "env_names_not_listed": [
+          "DEPOSIT_REGISTER_ENABLED"
+        ]
+      }
+    ],
+    "values_checked": false
+  },
+  "production_actions": [],
+  "handoff": {
+    "repo": "tranhatam-collab/iai-platform-fresh",
+    "base": "5fa0f73f73cf907b2df7338ab4b37f8e4f7274fc",
+    "branch": "handoff/team-d-payments-2026-12-03",
+    "workspace": "modified before this work",
+    "patches_committed": false,
+    "remote_or_release_changed": false
+  },
+  "patches": [
+    {
+      "key": "nt2",
+      "repo": "/Users/tranhatam/.codex/worktrees/pay-sepay-402-20261214/Namtrieu10D",
+      "name": "NAMTRIEU10D_SEPAY_2026-12-14.patch",
+      "files": [
+        "apps/store/app/api/webhooks/sepay/route.ts",
+        "apps/store/lib/db.ts",
+        "packages/core/src/thanh-toan/sepay.mjs",
+        "tests/store.sepay-handler.test.mjs",
+        "apps/store/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "base": "86904bb9ca421c799b7556a692139b1bea0eea5e",
+      "branch": "codex/sepay-nt10d-402-20261214",
+      "origin": "git@github.com:tranhatam-collab/namtrieu10d.git",
+      "file_sha256": {
+        "apps/store/app/api/webhooks/sepay/route.ts": "6f1d6ceedfe877ee1c1626983f53c2ff96157aed28531cf9927789d081189d3a",
+        "apps/store/lib/db.ts": "4d781999d8d38399a88507a81fb641c0953bba1cd65b68033a54f0969dcbfe7b",
+        "packages/core/src/thanh-toan/sepay.mjs": "89a905ffae18591234b18d2c9867fcd5d559548fc3b62209a6820bd7035c4be1",
+        "tests/store.sepay-handler.test.mjs": "5fc08f3eb45528b3f60ddda524cf161ec9e002e2d0414e10982269dfbba8d89f",
+        "apps/store/package.json": "f37ae77bbb69c7329769ba946c8ead25272c2858ded2e9849d4ec7c4c5159af6",
+        "pnpm-lock.yaml": "32e7a5b0600b873cb34c77192fb04abd229a2a4999eb6db611e686353ef64675"
+      },
+      "patch_sha256": "c8a87c7b5602dec874a80e93b31db34ddf81a4a5edf4bde102455e07b532b509",
+      "reapply_sha256_match": true
+    },
+    {
+      "key": "cc2",
+      "repo": "/Users/tranhatam/.codex/worktrees/pay-sepay-402-20261214/chotcoc",
+      "name": "CHOTCOC_SEPAY_2026-12-14.patch",
+      "files": [
+        "api/_lib/sepay.js",
+        "api/_lib/store.js",
+        "api/webhooks/sepay.js",
+        "package.json",
+        "tools/sepay-handler.test.js",
+        "package-lock.json"
+      ],
+      "base": "e4690c37b9617e83bf0e0d1d6c01854cc9d155a2",
+      "branch": "codex/sepay-chotcoc-402-20261214",
+      "origin": "git@github.com:tranhatam-collab/chotcoc.git",
+      "file_sha256": {
+        "api/_lib/sepay.js": "a849a5ba52117dc4c0ab3082fdd789c6e014eefa0138f5dff0a1a3b14c50af72",
+        "api/_lib/store.js": "9c926ecb62ef4ee646a98668848d8506831378dbc029091760104a69c237b18b",
+        "api/webhooks/sepay.js": "3e56616f1af13417d65bf3fecc1c806776e6aa51e85f1091372e0f7b1846bba5",
+        "package.json": "31028232d9f8282c1621e10626d55e2569596b26531d2f37cac87b64bfe0e7e2",
+        "tools/sepay-handler.test.js": "9f871d5ee4e6273ddedf72b0b4c0a2ae45849369de10040430f2482a2110e80d",
+        "package-lock.json": "8c6df65e4c78f022b472be4b23761ce80a003b356bf8747496ac76ec674f04bb"
+      },
+      "patch_sha256": "6e7785849825fce437c5d751fb01e776ae0ab0bde201f540dc0db6e07729ca47",
+      "reapply_sha256_match": true
+    },
+    {
+      "key": "gw",
+      "repo": "/Users/tranhatam/.codex/worktrees/pay-n004-20261214/pay.iai.one",
+      "name": "PAY_RECONCILIATION_2026-12-14.patch",
+      "files": [
+        "src/index.ts",
+        "tests/f01-review-gaps.test.ts"
+      ],
+      "base": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+      "branch": "codex/n004-paypal-sandbox-20261214",
+      "origin": "https://github.com/tranhatam-collab/pay.iai.one.git",
+      "file_sha256": {
+        "src/index.ts": "923a695b2803bdf74f46422e18d222a5451b5edfb523c7098d2d829ba5558c3f",
+        "tests/f01-review-gaps.test.ts": "bf13ad93bc92d87fb961d8d1c415ba73e3608454d4dfb69d0011c4e38d764704"
+      },
+      "patch_sha256": "121fa34e89dde2cae8be5deabcc1d1e77d6b638cfccc9881f3f820bc5ef66f7c",
+      "reapply_sha256_match": true
+    },
+    {
+      "key": "gw",
+      "repo": "/Users/tranhatam/.codex/worktrees/pay-n004-20261214/pay.iai.one",
+      "name": "PAY_N004_SANDBOX_2026-12-14.patch",
+      "files": [
+        "src/sandbox/README.md",
+        "src/sandbox/paypal.ts",
+        "src/sandbox/schema.sql"
+      ],
+      "base": "fb039094e4f1b809d0e88f9aecaa8e96d552d4f3",
+      "branch": "codex/n004-paypal-sandbox-20261214",
+      "origin": "https://github.com/tranhatam-collab/pay.iai.one.git",
+      "file_sha256": {
+        "src/sandbox/README.md": "24bc3669c0173db504c16d73ae998b56f5e88d1148e1b466407b2a56fadd046b",
+        "src/sandbox/paypal.ts": "45f7557f58acf95a3a20f56605f9e17249c5ccc4ad84b3c6c529ab751f555c6d",
+        "src/sandbox/schema.sql": "520742da6c45252229c1033488f77a78c8e656afcff544fcaec696853d72323e"
+      },
+      "patch_sha256": "6dc14a8b8aac1cdb1cee0098c02387221eff42d4fa4365d8d5d1de3ad76bebc1",
+      "reapply_sha256_match": true
+    },
+    {
+      "key": "sn",
+      "repo": "/Users/tranhatam/.codex/worktrees/pay-n004-20261214/nguyenlananh.com",
+      "name": "NLA_N004_SITE_2026-12-14.patch",
+      "files": [
+        "functions/_lib/payments.js",
+        "functions/_lib/paypal-sandbox.js",
+        "functions/api/payments/gateway/events.js",
+        "tests/lib-payments.test.mjs",
+        "tests/payments-finalize-binding.test.mjs",
+        "tests/integration/paypal-gateway.e2e.mjs"
+      ],
+      "base": "5443a44f66fc82344ac88a73b13b47f8559bfcac",
+      "branch": "codex/n004-paypal-site-20261214",
+      "origin": "git@github.com:tranhatam-collab/nguyenlananh.com.git",
+      "file_sha256": {
+        "functions/_lib/payments.js": "bf6aa9b9962d5ae692c1f4808f4e335b45344fccfdea22b929190f85a1070cd6",
+        "functions/_lib/paypal-sandbox.js": "a89c581c2fb56ee177a97ff32773fe7418315e1346f2f4f782a616c5947584fd",
+        "functions/api/payments/gateway/events.js": "701fcba4e2e689b2bb9bf7736d57416cc2e2fd002bf426e0cfba22083898a907",
+        "tests/lib-payments.test.mjs": "177f166fd460f50233bbfb7bdcae2ec69916c0022b53abe4b91285a8adbc5cf5",
+        "tests/payments-finalize-binding.test.mjs": "2c7fde04b6b527eb6b67f1e524dabb253fe84710fee699150aba22b2cf398255",
+        "tests/integration/paypal-gateway.e2e.mjs": "0a0fffc6ca019bc5ab07a630c56bdedeee5e361ba1bac4c9f655617dd66bc919"
+      },
+      "patch_sha256": "222c485d52ce982ae9f28946ec2c979ff317a5f219f8aa3eb140491aa6a0a0f2",
+      "reapply_sha256_match": true
+    }
+  ],
+  "tests": {
+    "nt2": [
+      {
+        "command": "node --test tests/*.test.mjs (HEAD)",
+        "exit": 0,
+        "checked": [
+          "# tests 724",
+          "# pass 724",
+          "# fail 0",
+          "# skipped 0",
+          "# todo 0",
+          "# cancelled 0"
+        ],
+        "log_sha256": "4d1f829aeb97ac79e550ed06f5e3eee548244b27e92d5eaff2338d7370fd4780",
+        "end_ict": "2026-12-14T14:22:10+07:00"
+      },
+      {
+        "command": "cd apps/store && node_modules/.bin/tsc --noEmit --incremental false, then node --test tests/*.test.mjs at root",
+        "exit": 0,
+        "checked": [
+          "# tests 733",
+          "# pass 733",
+          "# fail 0",
+          "# skipped 0",
+          "# todo 0",
+          "# cancelled 0"
+        ],
+        "log_sha256": "3d09cb7f21897fcc7a0b04ab67e7f199431b2d801b316e1bda471f37bdd12d62",
+        "end_ict": "2026-12-14T14:36:19+07:00"
+      },
+      {
+        "command": "cd apps/store && NEXT_TELEMETRY_DISABLED=1 node_modules/.bin/next build",
+        "exit": 0,
+        "checked": [
+          "Next.js 15.5.29",
+          "Compiled successfully",
+          "Generating static pages (78/78)"
+        ],
+        "log_sha256": "05e44494d0dd18c5cc5f94b42bcfb0852588134ae36fee8b6cd4dff1a19bd446",
+        "end_ict": "2026-12-14T14:36:46+07:00"
+      },
+      {
+        "command": "Next built routeModule.userland.POST, synthetic in-memory Request, fetch disabled",
+        "exit": 0,
+        "checked": [
+          "421 success=false",
+          "401 success=false",
+          "200 success=false",
+          "external fetches 0"
+        ],
+        "log_sha256": "f1cc5f9406597bb175adeb823e90bf92c82e2e5ffe20b285aaf632fc7962fc4f",
+        "end_ict": "2026-12-14T14:38:05+07:00"
+      }
+    ],
+    "cc2": [
+      {
+        "command": "npm ci --offline --ignore-scripts --no-audit --no-fund && npm test",
+        "exit": 0,
+        "checked": [
+          "# tests 19",
+          "# pass 19",
+          "# fail 0",
+          "# skipped 0",
+          "# todo 0",
+          "# cancelled 0"
+        ],
+        "log_sha256": "4147c1c9b4f9315a0cf33490a88b1cd7bf519f9f0e16326245cc3017fb8d9783",
+        "end_ict": "2026-12-14T14:35:01+07:00"
+      },
+      {
+        "command": "npm test (unit and P0 assertions)",
+        "exit": 0,
+        "checked": [
+          "453 phép kiểm",
+          "164 mã VietQR",
+          "P0 OK 11 asserts"
+        ],
+        "log_sha256": "4147c1c9b4f9315a0cf33490a88b1cd7bf519f9f0e16326245cc3017fb8d9783",
+        "end_ict": "2026-12-14T14:35:01+07:00"
+      },
+      {
+        "command": "node build.js, serve public/ at localhost with tools/serve.js, run tools/e2e.py with local Chrome, validate terminal summary",
+        "exit": 0,
+        "checked": [
+          "assertions 36 screenshots 13",
+          "verified_zero_failures True"
+        ],
+        "log_sha256": "24a1d1be9d4bca10bbfd2673da1113b71a3631a944c6895477ceff11ca4cc51c",
+        "end_ict": "2026-12-14T14:38:05+07:00"
+      },
+      {
+        "command": "tools/e2e.py via Python Playwright, BUILD_DIR equals screenshot working directory, NODE_PATH points to project modules",
+        "exit": 0,
+        "checked": [
+          "quét ảnh mã QR ra đúng chuỗi VietQR",
+          "VẤN ĐỀ: 0"
+        ],
+        "log_sha256": "9050bbf0e3539864aeba363f13aab0ec0afa73bf1a739b4d3cdf36b99596a458",
+        "end_ict": "2026-12-14T14:38:05+07:00"
+      },
+      {
+        "command": "node --test tools/sepay-handler.test.js, 15 additional runs on test doubles",
+        "runs": [
+          "92517ea0103df036357ef4ad05c7356197caeffa35e87eedc7ee0bf4db6e0108",
+          "dbba6af8a6a8ed716d62ad7815b36ef24a95eb58e3c7fa6e59fe340fbcc84495",
+          "408a0a17b0138659c0f2ed80c4b88292c568e62f1707441f1766c8f98b6a5c35",
+          "77ff8b9e9e446fe0dcf528039c0a8862286d48a29eb3a9a30550e314c83856bb",
+          "f5d6ec4e0e6b1f0832d0dc79dfcdbc88bf5db6bef31401f8183090487ab4a8a5",
+          "7bef77cf48e8cdb4ef1260843ff3a64e4e5841d9ce4ef6872b7c995979929702",
+          "662a71ecc425ec7fc0efa1b8d6d19ebcb46516e894e3aa3db9c2b44804c76bdf",
+          "d0c6ec5bbb6b3f2eaf8036c7eb0d18b3a214f462dc484fb1387f5a35d5a90f18",
+          "b080d95394e7b42afb309ad4684d5d23b557ae70fa4bf79bed344b45deed7691",
+          "21badbd6dcafc7813a329ecfba7dde206e52ddfcae2ca68e1b319e80d06aa792",
+          "feda34bbbeef90ad6cdb6020cfbc1ada1a45c13295a312d6f289de449e2291e0",
+          "19a7c78a38a7f7b0be02e84bacac9421747fbbc2b1c4e5a17e5a6d9cd70cf83f",
+          "5633758a26cf93c13cb99a3fe11a8d695c0a8c8463c86032128f7ec6e7cce619",
+          "649c92de560588112d618a305819ca89d3b588f3c253da4179fb010bd55e33f9",
+          "741084423220382eda1672c57dfae24d8141859d1a6143043371a647560985eb"
+        ]
+      }
+    ],
+    "gw": [
+      {
+        "command": "npm test, baseline",
+        "exit": 0,
+        "checked": [
+          "1012 passed",
+          "1 expected fail"
+        ],
+        "log_sha256": "66b14f19d6acad52130bdcf57e367e64dab17513a6420f834b5762b52927b0bb",
+        "end_ict": "2026-12-14T13:52:28+07:00"
+      },
+      {
+        "command": "npm run typecheck && npm test",
+        "exit": 0,
+        "checked": [
+          "18 passed (18)",
+          "1014 passed (1014)"
+        ],
+        "log_sha256": "b9af4ecbb5c2d6637b542963392792b3948b93cafc03e49f77bcb0929cb2dd5d",
+        "end_ict": "2026-12-14T14:30:41+07:00"
+      }
+    ],
+    "sn": [
+      {
+        "command": "npm run test:unit",
+        "exit": 0,
+        "checked": [
+          "# tests 366",
+          "# pass 366",
+          "# fail 0",
+          "# skipped 0",
+          "# todo 0",
+          "# cancelled 0"
+        ],
+        "log_sha256": "d5a564e98796efe1a509344d67ae2076a810482bb34da50baea928b45421ba9c",
+        "end_ict": "2026-12-14T14:20:33+07:00"
+      },
+      {
+        "command": "npm run validate:prices && npm run validate:admin-keys && npm run validate:checkout-account && npm run validate:secrets",
+        "exit": 0,
+        "checked": [
+          "47 attrs",
+          "640 html/js files",
+          "4 files",
+          "1023 tracked files"
+        ],
+        "log_sha256": "13ae3832828ffc590e6f8ccfdfb14c7324008f6479f8467c5a9829f8a509f672",
+        "end_ict": "2026-12-14T14:26:48+07:00"
+      }
+    ],
+    "gw_sn": [
+      {
+        "command": "esbuild + node --test tests/integration/paypal-gateway.e2e.mjs (see Pay src/sandbox/README.md)",
+        "exit": 0,
+        "checked": [
+          "# tests 1",
+          "# pass 1",
+          "# fail 0",
+          "# skipped 0",
+          "# todo 0",
+          "# cancelled 0"
+        ],
+        "log_sha256": "f566e6af1eac689d6ae21bb5b56365ae978b755dd1436a61d1405fd41732dadb",
+        "end_ict": "2026-12-14T14:31:47+07:00",
+        "scope": "Two local Miniflare databases. Simulated PayPal and Turnstile. 1 create, 1 capture, 1 full refund, 2 ACKs, net 0 cents, grant revoked, 2 notifications queued. No external delivery."
+      }
+    ]
+  },
+  "regression": {
+    "before": {
+      "Namtrieu10D": "8/9 new assertions failed",
+      "ChotCoc": "17/17 new cases failed, subsequent concurrency case initially failed",
+      "NLA": "10/10 new verification tests failed"
+    },
+    "scope": "Temporary failed runs were retained separately. Logs have local hashes only. No raw customer payloads or secret exports in handoff."
+  },
+  "scanner": {
+    "gitleaks": "0 findings across five patch files. One generic-api-key warning in scan of complete source files, existing test fixture at NLA tests/lib-payments.test.mjs:831 (HEAD, unchanged).",
+    "semgrep": "4 local rules for webhook logging, account fallback, rounding, payment from evidence. 17 JS/TS sources, 0 findings, 0 parse errors.",
+    "trivy_scope": "offline-scan including dev dependencies, metadata 2026-12-14. For gw, installed node_modules/.package-lock.json only.",
+    "before": [
+      {
+        "target": "cc2/package-lock.json",
+        "packages": 34,
+        "findings": [
+          "CVE-2026-137199",
+          "CVE-2026-137197",
+          "CVE-2026-137198"
+        ]
+      },
+      {
+        "target": "gw/package-lock.json",
+        "packages": 126,
+        "findings": []
+      },
+      {
+        "target": "nt2/pnpm-lock.yaml",
+        "packages": 67,
+        "findings": [
+          "CVE-2026-119346",
+          "CVE-2026-119347",
+          "CVE-2026-119348"
+        ]
+      },
+      {
+        "target": "sn/package-lock.json",
+        "packages": 170,
+        "findings": []
+      }
+    ],
+    "after": [
+      {
+        "target": "cc2/package-lock.json",
+        "packages": 34,
+        "findings": []
+      },
+      {
+        "target": "gw/package-lock.json",
+        "packages": 126,
+        "findings": []
+      },
+      {
+        "target": "nt2/pnpm-lock.yaml",
+        "packages": 68,
+        "findings": []
+      },
+      {
+        "target": "sn/package-lock.json",
+        "packages": 170,
+        "findings": []
+      }
+    ],
+    "rules": "rules:\n  - id: no-webhook-payload-in-logs\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Check for unredacted webhook payload or authorization in logs\n    pattern-either:\n      - pattern: console.$METHOD(..., payload, ...)\n      - pattern: console.$METHOD(..., raw, ...)\n      - pattern: console.$METHOD(..., req.headers, ...)\n      - pattern: console.$METHOD(..., request.headers, ...)\n      - pattern: console.$METHOD(..., env.PAYPAL_CLIENT_SECRET, ...)\n  - id: no-account-fallback\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Require actual receiver in SePay validation\n    pattern: isCompanyAccount($A || COMPANY_BANK.acct)\n  - id: no-rounded-sepay-transfer\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Do not round callback amounts\n    pattern: Math.round(Number($P.transferAmount) || 0)\n  - id: no-payment-from-evidence\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Resolve payment from tenant-checked payment link\n    pattern: 'getPaymentByInternalOrderId($DB, $C.evidence_json.internal_order_id ? $X : $Y)'",
+    "report_sha256": {
+      "trivy-all-before.json": "3540515d5106cb52c8222bd07db2a5a4fe0eee12f030058cd198e4e211362dbf",
+      "trivy-all-after.json": "51a621fdbd0c7ebf34515d24d21557a79a6f8c4e64d26347a256d66bf58bae01",
+      "semgrep2.json": "dad7d7ffe10fc141ecab63f74be09c62658d93000b02311d0285286619272df2",
+      "gitleaks-final.log": "86a7a9a8b496c12b29562700dc1dfbb360086b3cf53a52356cec590174b2d090"
+    }
+  },
+  "readback_notes": [
+    "Site recorded an internal refund for test-10k. Gateway refund count 0. No outbound transaction with the same amount observed via SePay in searched account and window. No automatic replay.",
+    "ChotCoc production and candidate have different base SHAs. Apply only to source matching manifest. New code is local only.",
+    "Vercel invoice remains open as observed. No payment made. No test checkout on production."
+  ]
+}

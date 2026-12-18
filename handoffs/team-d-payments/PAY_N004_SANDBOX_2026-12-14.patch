@@ -1,0 +1,546 @@
+diff --git a/src/sandbox/README.md b/src/sandbox/README.md
+new file mode 100644
+index 0000000..9c366ec
+--- /dev/null
++++ b/src/sandbox/README.md
+@@ -0,0 +1,46 @@
++# REQ-N-004 · PayPal v1 · 14/12/2026
++
++## Phạm vi thử
++
++Worker độc lập tại `src/sandbox/paypal.ts`. Luồng này chỉ dành cho `nguyenlananh.com`, SKU `micro_one_corner`, 300 cent USD và địa chỉ thử thuộc miền `.invalid`. Không sửa entrypoint production, danh mục pháp nhân, nơi nhận VND hay cấu hình PayPal Business. Mã merchant trong test là dữ liệu tổng hợp. KASAN còn chờ đối chiếu hồ sơ Business và quyết định chính thức về luồng USD.
++
++## Chạy lại kiểm thử đã bàn giao
++
++Hai repo đặt cạnh nhau, đã cài phụ thuộc theo lockfile. Chạy từ gốc repo Pay trên Node 22. Test dùng hai DB cục bộ qua Miniflare và mô phỏng các cuộc gọi PayPal cùng Turnstile. Không dùng thông tin xác thực thật.
++
++```sh
++set -eu
++PAY_ROOT="$PWD"
++OUT="$(mktemp -d)"
++node_modules/.bin/esbuild src/sandbox/paypal.ts --bundle --platform=browser --format=esm --outfile="$OUT/worker.mjs"
++cd ../nguyenlananh.com
++PAY_WORKER_BUNDLE="$OUT/worker.mjs" PAY_WORKER_SCHEMA="$PAY_ROOT/src/sandbox/schema.sql" node --test tests/integration/paypal-gateway.e2e.mjs
++```
++
++## Cấu hình môi trường thử tách biệt
++
++- Gateway giữ riêng `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_MERCHANT_ID` của ứng dụng thử và `NLA_REFUND_KEY` dành cho người có quyền hoàn. OAuth và thao tác đơn chỉ tới `api-m.sandbox.paypal.com`. Không đặt các khóa này lên site.
++- Gateway cần D1 riêng `NLA_SANDBOX_DB` áp dụng `schema.sql` ở đây, service binding `NLA_SITE` trỏ vào site thử và `NLA_RETURN_ORIGIN` là origin HTTPS được kiểm soát thuộc `.pages.dev` hoặc `.invalid`. Không áp dụng schema này cho D1 đang bán.
++- Site dùng D1 riêng `PAYMENTS_DB`, service binding `NLA_PAY`, `RUNTIME_ENVIRONMENT=sandbox`, `PAYPAL_ENV=sandbox`, khóa Turnstile thử, khóa magic link tách biệt. Để trống thông tin gửi thư và khóa PayPal trực tiếp. Không bật công khai trình tạo đơn.
++- Hai bên cùng `NLA_SANDBOX_MODE=nla-isolated`. Chia sẻ hai khóa riêng cho site và callback là `NLA_SITE_KEY`, `NLA_CALLBACK_KEY`. Cả ba khóa NLA phải khác nhau, ít nhất 32 ký tự mỗi khóa và lưu ở kho bí mật. Tách biệt quyền xem nhật ký và quyền hoàn.
++
++## Hợp đồng thử v1
++
++Đường dẫn gốc `/internal/v1/paypal/orders`. Header `x-api-key` cho site, riêng thao tác hoàn dùng khóa hoàn. Mỗi POST nội bộ có `x-idempotency-key` riêng, giữ nguyên khóa và nội dung khi thử lại. Ví dụ dùng ID tổng hợp.
++
++| Yêu cầu | Dữ liệu | Kết quả cần kiểm |
++|---|---|---|
++| POST gốc | `{"internal_order_id":"ord_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","locale":"vi","sku":"micro_one_corner","amount_minor":300,"currency":"USD"}` | `approval_required`, mã đơn PayPal và liên kết duyệt trên sandbox |
++| POST `/{id}/capture` | `{}` sau khi người mua duyệt | Kiểm lại đơn từ PayPal. Đợi sự kiện xác minh mới cấp quyền |
++| GET `/{id}` | Không kèm body | Mã đơn, trạng thái, mã thu, số cent thu và hoàn |
++| POST `/{id}/refunds` | `{"refund_request_id":"R-TEST","amount_minor":300,"currency":"USD","reason":"sandbox"}` | Chỉ hoàn toàn phần sau khi site xác nhận nhận sự kiện thu. Chờ sự kiện hoàn |
++
++PayPal gửi POST vào `/v1/webhooks/paypal/nla-sandbox` trên gateway thử. Dùng API verify-webhook-signature với năm header truyền dẫn PayPal và ID webhook thử. Sự kiện `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED` được đối chiếu lại với nhà cung cấp. Pending không cấp quyền. Cập nhật trạng thái tạo dòng journal bằng trigger. Gateway chuyển tới `/api/payments/gateway/events` của site qua service binding. Header `x-payment-time`, `x-payment-event`, `x-payment-signature` là thời gian Unix giây, ID sự kiện và HMAC SHA-256 hex trên chuỗi thời gian + dấu chấm + ID + dấu chấm + body gốc. Site giới hạn lệch 300 giây, kiểm lại trạng thái và trả ACK đúng ID.
++
++401 khi sai xác thực, 409 khi tranh chấp trạng thái hoặc khóa, 422 khi dữ liệu sai. Kiểm `code`, `retryable`, `request_id` trong lỗi. Khi không rõ kết quả ghi ở nhà cung cấp, giữ khóa xử lý và đối chiếu thủ công trước mọi lệnh mới. Khi thiếu ACK, kiểm `nla_journal.delivered`, gửi lại cùng sự kiện đã xác minh trên sandbox và kiểm mỗi loại chỉ có một dòng. Không giả lập hoàn tiền bằng cách sửa sổ.
++
++## Nghiệm thu tiếp theo
++
++Xác minh chủ tài khoản Business và chấp thuận pháp nhân, quyết định phạm vi registry, điều khoản hoàn và hóa đơn. Sau đó thử riêng với ứng dụng và người mua PayPal Sandbox, thu bằng chứng mã đơn đã che, mã sự kiện, xác minh, quyền, thư thử, hoàn và số dư ròng. Dừng tạo đơn khi lệch, giữ đối soát các đơn đã có. Bản cục bộ chưa kiểm mạng PayPal, đăng ký webhook bên ngoài, nhận thư hay tiền thật.
++
++[Tài liệu PayPal Orders](https://developer.paypal.com/docs/api/orders/v2/) · [Xác minh webhook](https://developer.paypal.com/docs/api/webhooks/v1/#verify-webhook-signature_post) · [Sự kiện](https://developer.paypal.com/api/rest/webhooks/event-names/)
+diff --git a/src/sandbox/paypal.ts b/src/sandbox/paypal.ts
+new file mode 100644
+index 0000000..cdf5791
+--- /dev/null
++++ b/src/sandbox/paypal.ts
+@@ -0,0 +1,457 @@
++// Isolated PayPal sandbox worker for one site and merchant. No production entry point.
++import { hmacSha256Hex, sha256Hex, timingSafeEqual } from "../lib/utils";
++
++interface Env {
++  NLA_SANDBOX_DB: D1Database;
++  NLA_SITE: Fetcher;
++  NLA_SANDBOX_MODE: string;
++  NLA_RETURN_ORIGIN: string;
++  NLA_SITE_KEY: string;
++  NLA_REFUND_KEY: string;
++  NLA_CALLBACK_KEY: string;
++  PAYPAL_CLIENT_ID: string;
++  PAYPAL_CLIENT_SECRET: string;
++  PAYPAL_WEBHOOK_ID: string;
++  PAYPAL_MERCHANT_ID: string;
++}
++
++type Order = {
++  id: string;
++  merchant: string;
++  sku: string;
++  cents: number;
++  state: string;
++  event_id: string;
++  create_key: string;
++  create_hash: string;
++  approval: string;
++  paypal_id: string;
++  capture_key: string;
++  capture_id: string;
++  refund_key: string;
++  refund_id: string;
++  refund_hash: string;
++};
++type Message = { event_id: string; order_id: string; kind: string; provider_ref: string; delivered: number };
++type Money = { currency_code?: string; value?: string };
++type Link = { rel: string; href: string };
++type Resource = {
++  id: string;
++  status: string;
++  custom_id?: string;
++  invoice_id?: string;
++  amount?: Money;
++  supplementary_data?: { related_ids?: { order_id?: string; capture_id?: string } };
++  links?: Link[];
++};
++type PaypalData = Resource & {
++  access_token?: string;
++  verification_status?: string;
++  purchase_units?: {
++    reference_id: string;
++    payee?: { merchant_id?: string };
++    amount?: Money;
++    payments?: { captures?: Resource[] };
++  }[];
++};
++
++const root = "/internal/v1/paypal/orders";
++const hook = "/v1/webhooks/paypal/nla-sandbox";
++const api = "https://api-m.sandbox.paypal.com";
++const sku = "micro_one_corner";
++const price = 300;
++const money = { currency_code: "USD", value: (price / 100).toFixed(2) };
++const idFormat = /^[A-Za-z0-9_-]{1,96}$/;
++const reply = (body: object, status = 200) =>
++  Response.json(body, { status, headers: { "cache-control": "no-store" } });
++
++class Refusal extends Error {
++  constructor(
++    readonly status: number,
++    code: string,
++  ) {
++    super(code);
++  }
++}
++function check(value: unknown, code: string, status = 422): asserts value {
++  if (!value) throw new Refusal(status, code);
++}
++function exactAmount(amount?: Money) {
++  return amount?.currency_code === money.currency_code && amount.value === money.value;
++}
++function safeId(value: unknown): value is string {
++  return typeof value === "string" && idFormat.test(value);
++}
++async function body(request: Request) {
++  const value = await request.json<Record<string, unknown>>().catch(() => null);
++  check(value && typeof value === "object" && !Array.isArray(value), "INVALID_JSON", 400);
++  return value;
++}
++
++async function provider(path: string, auth: string, payload?: object | string, key?: string): Promise<PaypalData> {
++  const response = await fetch(api + path, {
++    method: payload === undefined ? "GET" : "POST",
++    redirect: "error",
++    signal: AbortSignal.timeout(12000),
++    headers: {
++      Authorization: auth,
++      "Content-Type": typeof payload === "string" ? "application/x-www-form-urlencoded" : "application/json",
++      ...(key ? { "PayPal-Request-Id": key, Prefer: "return=representation" } : {}),
++    },
++    body: typeof payload === "string" ? payload : JSON.stringify(payload),
++  });
++  check(response.ok, "PAYPAL_NOT_CONFIRMED", 502);
++  const result = await response.json<PaypalData>();
++  check(result && typeof result === "object", "PAYPAL_BAD_RESPONSE", 502);
++  return result;
++}
++
++async function session(env: Env) {
++  const basic = btoa(env.PAYPAL_CLIENT_ID + ":" + env.PAYPAL_CLIENT_SECRET);
++  const token = await provider("/v1/oauth2/token", "Basic " + basic, "grant_type=client_credentials");
++  check(token.access_token, "PAYPAL_AUTH_FAILED", 502);
++  return "Bearer " + token.access_token;
++}
++async function requestId(key: string, action: string) {
++  return (await sha256Hex("nla-sandbox:" + action + ":" + key)).slice(0, 32);
++}
++
++function orderBy(env: Env, field: "id" | "paypal_id" | "refund_id", id: string) {
++  return env.NLA_SANDBOX_DB.prepare("SELECT * FROM nla_orders WHERE " + field + "=? AND merchant=?")
++    .bind(id, env.PAYPAL_MERCHANT_ID)
++    .first<Order>();
++}
++function snapshot(o: Order) {
++  return {
++    id: o.id,
++    paypal_order_id: o.paypal_id,
++    status: o.state,
++    event_id: o.event_id,
++    capture_id: o.capture_id,
++    provider_ref: o.state === "refunded" ? o.refund_id : o.capture_id,
++    currency: "USD",
++    amount_minor: o.cents,
++    captured_minor: ["paid", "refunding", "refund_pending", "refunded"].includes(o.state) ? o.cents : 0,
++    refunded_minor: o.state === "refunded" ? o.cents : 0,
++    ...(o.state === "approval_required" ? { approval_url: o.approval } : {}),
++  };
++}
++
++async function create(env: Env, data: Record<string, unknown>, key: string) {
++  const id = data.internal_order_id;
++  check(typeof id === "string" && /^ord_[a-f0-9]{32}$/.test(id), "BAD_ORDER");
++  check(data.sku === sku && data.currency === "USD" && data.amount_minor === price, "CATALOG_MISMATCH");
++  const origin = env.NLA_RETURN_ORIGIN;
++  check(/^https:\/\/([a-z0-9-]+\.)+(pages\.dev|invalid)$/.test(origin), "SANDBOX_RETURN_DISABLED", 503);
++  const prefix = origin + (data.locale === "en" ? "/en" : "") + "/join/";
++  const query = "/?provider=paypal&internal_order_id=" + id;
++  const hash = await sha256Hex(JSON.stringify(data));
++  const db = env.NLA_SANDBOX_DB;
++  const inserted = await db
++    .prepare(
++      "INSERT OR IGNORE INTO nla_orders(id,merchant,sku,cents,create_key,create_hash,state) VALUES (?,?,?,?,?,?,'creating')",
++    )
++    .bind(id, env.PAYPAL_MERCHANT_ID, sku, price, key, hash)
++    .run();
++  if (!inserted.meta.changes) {
++    const existing = await orderBy(env, "id", id);
++    check(existing && existing.create_key === key && existing.create_hash === hash, "IDEMPOTENCY_CONFLICT", 409);
++    return reply(snapshot(existing), existing.state === "creating" ? 202 : 200);
++  }
++  const result = await provider(
++    "/v2/checkout/orders",
++    await session(env),
++    {
++      payment_source: {
++        paypal: {
++          experience_context: {
++            user_action: "PAY_NOW",
++            return_url: prefix + "success" + query,
++            cancel_url: prefix + "cancel" + query,
++          },
++        },
++      },
++      intent: "CAPTURE",
++      purchase_units: [
++        {
++          reference_id: id,
++          invoice_id: id,
++          custom_id: id,
++          payee: { merchant_id: env.PAYPAL_MERCHANT_ID },
++          amount: money,
++        },
++      ],
++    },
++    await requestId(key, "create"),
++  );
++  const link = result.links?.find((item) => ["approve", "payer-action"].includes(item.rel));
++  check(
++    safeId(result.id) && link && new URL(link.href).origin === "https://www.sandbox.paypal.com",
++    "PAYPAL_BAD_APPROVAL",
++    502,
++  );
++  await db
++    .prepare(
++      "UPDATE nla_orders SET state='approval_required',paypal_id=?,approval=? WHERE id=? AND state='creating'",
++    )
++    .bind(result.id, link.href, id)
++    .run();
++  return reply({ id, paypal_order_id: result.id, status: "approval_required", approval_url: link.href }, 201);
++}
++
++function verifyOrder(result: PaypalData, order: Order) {
++  const units = result.purchase_units;
++  check(
++    result.id === order.paypal_id &&
++      units?.length === 1 &&
++      units[0].reference_id === order.id &&
++      units[0].payee?.merchant_id === order.merchant &&
++      exactAmount(units[0].amount),
++    "PAYPAL_ORDER_MISMATCH",
++  );
++  return units[0];
++}
++
++async function act(env: Env, order: Order, refund: boolean, key: string, data: Record<string, unknown>) {
++  const db = env.NLA_SANDBOX_DB;
++  const hash = await sha256Hex(JSON.stringify(data));
++  if (refund) {
++    check(
++      data.amount_minor === order.cents && data.currency === "USD" && safeId(data.refund_request_id),
++      "FULL_REFUND_ONLY",
++    );
++  } else check(Object.keys(data).length === 0, "BAD_CAPTURE_BODY");
++  const oldKey = refund ? order.refund_key : order.capture_key;
++  if (oldKey) {
++    check(oldKey === key && (!refund || hash === order.refund_hash), "IDEMPOTENCY_CONFLICT", 409);
++    return reply(snapshot(order), 202);
++  }
++  if (refund) {
++    const paid = await db
++      .prepare("SELECT delivered FROM nla_journal WHERE order_id=? AND kind='paid'")
++      .bind(order.id)
++      .first<Message>();
++    check(order.state === "paid" && paid?.delivered === 1, "CAPTURE_NOT_DELIVERED", 409);
++  } else check(order.state === "approval_required", "BAD_STATE", 409);
++  const auth = await session(env);
++  if (!refund) {
++    const remote = await provider("/v2/checkout/orders/" + order.paypal_id, auth);
++    verifyOrder(remote, order);
++    check(remote.status === "APPROVED", "BUYER_APPROVAL_REQUIRED", 409);
++  }
++  // Take the operation once before a remote write. Ambiguous outcomes stay locked for reconciliation.
++  const reserved = refund
++    ? await db
++        .prepare(
++          "UPDATE OR IGNORE nla_orders SET state='refunding',refund_key=?,refund_hash=? WHERE id=? AND state='paid'",
++        )
++        .bind(key, hash, order.id)
++        .run()
++    : await db
++        .prepare(
++          "UPDATE OR IGNORE nla_orders SET state='capturing',capture_key=? WHERE id=? AND state='approval_required'",
++        )
++        .bind(key, order.id)
++        .run();
++  check(reserved.meta.changes === 1, "IDEMPOTENCY_CONFLICT", 409);
++  if (refund) {
++    const result = await provider(
++      "/v2/payments/captures/" + order.capture_id + "/refund",
++      auth,
++      { amount: money },
++      await requestId(key, "refund"),
++    );
++    check(
++      safeId(result.id) && exactAmount(result.amount) && ["PENDING", "COMPLETED"].includes(result.status),
++      "REFUND_REVIEW",
++    );
++    await db
++      .prepare("UPDATE nla_orders SET state='refund_pending',refund_id=? WHERE id=? AND state='refunding'")
++      .bind(result.id, order.id)
++      .run();
++  } else {
++    const result = await provider(
++      "/v2/checkout/orders/" + order.paypal_id + "/capture",
++      auth,
++      {},
++      await requestId(key, "capture"),
++    );
++    const captures = verifyOrder(result, order).payments?.captures;
++    check(captures?.length === 1 && safeId(captures[0].id) && exactAmount(captures[0].amount), "CAPTURE_REVIEW");
++    await db
++      .prepare("UPDATE nla_orders SET state='pending_verification',capture_id=? WHERE id=? AND state='capturing'")
++      .bind(captures[0].id, order.id)
++      .run();
++  }
++  return reply({ id: order.id, status: refund ? "refund_pending" : "pending_verification" }, 202);
++}
++
++async function deliver(env: Env, msg: Message, order: Order) {
++  if (msg.delivered) return;
++  const payload = JSON.stringify({
++    id: msg.event_id,
++    site: "nguyenlananh.com",
++    mode: "sandbox",
++    paypal_order_id: order.paypal_id,
++    type: msg.kind,
++    internal_order_id: order.id,
++    sku: order.sku,
++    currency: "USD",
++    amount_minor: order.cents,
++    capture_id: order.capture_id,
++    provider_ref: msg.provider_ref,
++  });
++  const time = String(Math.floor(Date.now() / 1000));
++  const signature = await hmacSha256Hex(env.NLA_CALLBACK_KEY, time + "." + msg.event_id + "." + payload);
++  const response = await env.NLA_SITE.fetch("https://site.invalid/api/payments/gateway/events", {
++    method: "POST",
++    redirect: "error",
++    headers: {
++      "content-type": "application/json",
++      "x-payment-time": time,
++      "x-payment-event": msg.event_id,
++      "x-payment-signature": signature,
++    },
++    body: payload,
++  });
++  const result = await response.json<{ ack?: string }>().catch(() => null);
++  check(response.ok && result?.ack === msg.event_id, "CALLBACK_PENDING", 503);
++  await env.NLA_SANDBOX_DB.prepare("UPDATE nla_journal SET delivered=1 WHERE event_id=?").bind(msg.event_id).run();
++}
++
++async function webhook(request: Request, env: Env) {
++  const event = await body(request);
++  const h = (key: string) => request.headers.get("paypal-" + key);
++  const proof = {
++    auth_algo: h("auth-algo"),
++    cert_url: h("cert-url"),
++    transmission_id: h("transmission-id"),
++    transmission_sig: h("transmission-sig"),
++    transmission_time: h("transmission-time"),
++  };
++  check(Object.values(proof).every(Boolean), "MISSING_PROOF", 401);
++  check(safeId(event.id), "BAD_EVENT", 400);
++  const auth = await session(env);
++  const verified = await provider("/v1/notifications/verify-webhook-signature", auth, {
++    ...proof,
++    webhook_id: env.PAYPAL_WEBHOOK_ID,
++    webhook_event: event,
++  });
++  check(verified.verification_status === "SUCCESS", "BAD_PROOF", 401);
++  const db = env.NLA_SANDBOX_DB;
++  const message = () => db.prepare("SELECT * FROM nla_journal WHERE event_id=?").bind(event.id).first<Message>();
++  const previous = await message();
++  if (previous) {
++    const order = await orderBy(env, "id", previous.order_id);
++    check(order, "ORDER_NOT_FOUND", 404);
++    await deliver(env, previous, order);
++    return reply({ received: true });
++  }
++  const resource = event.resource as Resource;
++  const type = event.event_type;
++  if (type === "PAYMENT.CAPTURE.PENDING" || type === "PAYMENT.REFUND.PENDING")
++    return reply({ received: true, status: "pending" }, 202);
++  const refunded = type === "PAYMENT.CAPTURE.REFUNDED";
++  const declined = type === "PAYMENT.CAPTURE.DECLINED";
++  check(refunded || declined || type === "PAYMENT.CAPTURE.COMPLETED", "EVENT_REVIEW");
++  check(safeId(resource?.id) && exactAmount(resource.amount), "EVENT_MISMATCH");
++  const remoteId = refunded ? resource.id : resource.supplementary_data?.related_ids?.order_id;
++  check(safeId(remoteId), "MISSING_REFERENCE");
++  const order = await orderBy(env, refunded ? "refund_id" : "paypal_id", remoteId);
++  check(order, "ORDER_NOT_LINKED", 503);
++  const next = refunded ? "refunded" : declined ? "declined" : "paid";
++  const expected = refunded ? "refund_pending" : "pending_verification";
++  check(order.state !== "capturing" && order.state !== "refunding", "AWAITING_PROVIDER", 503);
++  check(order.state === expected, "STALE_EVENT", 409);
++  if (refunded) {
++    const refund = await provider("/v2/payments/refunds/" + order.refund_id, auth);
++    check(
++      resource.status === "COMPLETED" &&
++        refund.status === "COMPLETED" &&
++        refund.id === order.refund_id &&
++        exactAmount(refund.amount) &&
++        refund.links?.some((l) => l.rel === "up" && l.href === api + "/v2/payments/captures/" + order.capture_id),
++      "REFUND_MISMATCH",
++    );
++  } else {
++    const remote = await provider("/v2/checkout/orders/" + order.paypal_id, auth);
++    const captures = verifyOrder(remote, order).payments?.captures;
++    const status = declined ? "DECLINED" : "COMPLETED";
++    check(
++      resource.status === status &&
++        (!resource.custom_id || resource.custom_id === order.id) &&
++        (!resource.invoice_id || resource.invoice_id === order.id) &&
++        resource.id === order.capture_id &&
++        captures?.length === 1 &&
++        captures[0].id === order.capture_id &&
++        captures[0].status === status &&
++        exactAmount(captures[0].amount),
++      "CAPTURE_MISMATCH",
++    );
++  }
++  // The trigger adds the journal row in this same SQLite statement, including on D1.
++  await db
++    .prepare("UPDATE nla_orders SET state=?,event_id=? WHERE id=? AND state=?")
++    .bind(next, event.id, order.id, expected)
++    .run();
++  const msg = await message();
++  check(msg && msg.order_id === order.id && msg.kind === next, "STATE_CONFLICT", 409);
++  await deliver(env, msg, order);
++  return reply({ received: true });
++}
++
++async function route(request: Request, env: Env) {
++  const path = new URL(request.url).pathname;
++  const keys = [env.NLA_SITE_KEY, env.NLA_REFUND_KEY, env.NLA_CALLBACK_KEY];
++  check(
++    env.NLA_SANDBOX_MODE === "nla-isolated" &&
++      env.NLA_SANDBOX_DB &&
++      env.NLA_SITE &&
++      env.PAYPAL_CLIENT_ID &&
++      env.PAYPAL_CLIENT_SECRET &&
++      env.PAYPAL_WEBHOOK_ID &&
++      safeId(env.PAYPAL_MERCHANT_ID) &&
++      keys.every((k) => k && k.length >= 32) &&
++      new Set(keys).size === keys.length,
++    "SANDBOX_DISABLED",
++    503,
++  );
++  if (path === hook && request.method === "POST") return webhook(request, env);
++  const parts = path.match(/^\/internal\/v1\/paypal\/orders\/(ord_[a-f0-9]{32})(?:\/(capture|refunds))?$/);
++  const refund = parts?.[2] === "refunds";
++  check(
++    timingSafeEqual(request.headers.get("x-api-key") || "", refund ? env.NLA_REFUND_KEY : env.NLA_SITE_KEY),
++    "UNAUTHORIZED",
++    401,
++  );
++  const order = parts ? await orderBy(env, "id", parts[1]) : null;
++  if (parts && !order) throw new Refusal(404, "ORDER_NOT_FOUND");
++  if (request.method === "GET" && order && !parts?.[2]) return reply(snapshot(order));
++  check(request.method === "POST" && (path === root || parts?.[2]), "NOT_FOUND", 404);
++  const key = request.headers.get("x-idempotency-key");
++  check(safeId(key), "BAD_IDEMPOTENCY_KEY", 400);
++  const data = await body(request);
++  const digest = await sha256Hex(key);
++  return order ? act(env, order, refund, digest, data) : create(env, data, digest);
++}
++
++export default {
++  async fetch(request: Request, env: Env) {
++    try {
++      return await route(request, env);
++    } catch (error) {
++      const issue = error instanceof Refusal ? error : new Refusal(503, "RECONCILIATION_REQUIRED");
++      return reply(
++        {
++          ok: false,
++          code: issue.message,
++          retryable:
++            issue.status === 503 &&
++            ["CALLBACK_PENDING", "AWAITING_PROVIDER", "ORDER_NOT_LINKED"].includes(issue.message),
++          request_id: crypto.randomUUID(),
++        },
++        issue.status,
++      );
++    }
++  },
++};
+diff --git a/src/sandbox/schema.sql b/src/sandbox/schema.sql
+new file mode 100644
+index 0000000..4ef2504
+--- /dev/null
++++ b/src/sandbox/schema.sql
+@@ -0,0 +1,25 @@
++-- Isolated sandbox D1 only. Never migrate the production database with this file.
++CREATE TABLE IF NOT EXISTS nla_orders (
++  id TEXT PRIMARY KEY, merchant TEXT NOT NULL, sku TEXT NOT NULL, cents INTEGER NOT NULL CHECK(cents > 0),
++  create_key TEXT UNIQUE NOT NULL, create_hash TEXT NOT NULL, paypal_id TEXT UNIQUE, approval TEXT,
++  capture_key TEXT UNIQUE, capture_id TEXT UNIQUE,
++  refund_key TEXT UNIQUE, refund_hash TEXT, refund_id TEXT UNIQUE,
++  state TEXT NOT NULL CHECK(state IN ('creating','approval_required','capturing','pending_verification',
++    'paid','declined','refunding','refund_pending','refunded')),
++  event_id TEXT UNIQUE, created_at INTEGER NOT NULL DEFAULT (unixepoch())
++);
++-- Each settled movement and the message due to the site share one durable row.
++CREATE TABLE IF NOT EXISTS nla_journal (
++  event_id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES nla_orders(id),
++  kind TEXT NOT NULL, provider_ref TEXT NOT NULL, delta_minor INTEGER NOT NULL,
++  delivered INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT (unixepoch()),
++  UNIQUE(order_id,kind), UNIQUE(kind,provider_ref)
++);
++CREATE TRIGGER IF NOT EXISTS nla_settle AFTER UPDATE OF state ON nla_orders
++WHEN NEW.state <> OLD.state AND NEW.state IN ('paid','declined','refunded')
++BEGIN
++  INSERT INTO nla_journal(event_id,order_id,kind,provider_ref,delta_minor)
++  VALUES (NEW.event_id, NEW.id, NEW.state,
++    CASE WHEN NEW.state='refunded' THEN NEW.refund_id ELSE NEW.capture_id END,
++    CASE NEW.state WHEN 'paid' THEN NEW.cents WHEN 'refunded' THEN -NEW.cents ELSE 0 END);
++END;

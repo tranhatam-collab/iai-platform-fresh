@@ -1,0 +1,848 @@
+diff --git a/functions/_lib/payments.js b/functions/_lib/payments.js
+index 6dc060fe..e20e3a35 100644
+--- a/functions/_lib/payments.js
++++ b/functions/_lib/payments.js
+@@ -159,6 +159,8 @@ import {
+   withQuery
+ } from "./utils.js";
+ 
++import { sandboxReady, sandboxOrderId, sandboxCheckout, sandboxCapture, verifiedSandboxEvent } from "./paypal-sandbox.js";
++
+ const PAYPAL_API_LIVE = "https://api-m.paypal.com";
+ const PAYPAL_API_SANDBOX = "https://api-m.sandbox.paypal.com";
+ const STRIPE_API = "https://api.stripe.com";
+@@ -358,6 +360,9 @@ function vietQrRoutingMode(env) {
+ }
+ 
+ function providerCheckoutReady(provider, env) {
++  if (provider.code === "paypal" && (env.NLA_SANDBOX_MODE || env.RUNTIME_ENVIRONMENT === "sandbox")) {
++    return Boolean(sandboxReady(env));
++  }
+   if (externalEffectsDisabled(env)) return false;
+   if (!providerSecretsReady(provider, env)) return false;
+   if (provider.code !== "paypal") return true;
+@@ -553,34 +558,47 @@ async function capturePayPalOrder(env, providerOrderId, idempotencyKey) {
+ // currency. Anything else is refused before fulfilment so a payment for one order cannot complete another.
+ function assertPayPalCaptureMatchesOrder(order, capture, storedProviderOrderId) {
+   const references = capture.references.filter((value) => value !== null && value !== undefined && String(value) !== "");
+-  const reportedValue = Number(capture.amount?.value);
+   const matches =
+     capture.order_id === storedProviderOrderId &&
+-    references.every((value) => String(value) === order.internal_order_id) &&
+-    String(capture.amount?.currency_code || "").toUpperCase() === String(order.currency || "USD").toUpperCase() &&
+-    Number.isFinite(reportedValue) &&
+-    reportedValue.toFixed(2) === Number(order.amount || 0).toFixed(2);
++    typeof capture.capture_id === "string" && capture.capture_id.trim() !== "" &&
++    references.every((value) => value === order.internal_order_id) &&
++    paypalMoneyMatches(order, capture.amount);
+   assert(matches, "PAYPAL_CAPTURE_MISMATCH", "PayPal reported a payment that does not match this order.", 409);
+ }
+ 
+-// A signed PAYMENT.CAPTURE.COMPLETED event is trusted for the order it names, but the amount it reports must
+-// still be the amount this server asked for. Returns a short reason when the event states a different amount or
+-// currency, otherwise null. An event that states no amount is passed through unchanged; PayPal always sends one.
++// The provider sends decimal strings. Do not round a fractional cent or coerce arrays.
++function paypalMoneyMatches(order, amount) {
++  if (order.currency !== "USD" || amount?.currency_code !== "USD" ||
++      typeof amount?.value !== "string" || !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount.value)) return false;
++  return Number.isFinite(order.amount) && order.amount > 0 && Number(amount.value) === order.amount;
++}
++
++function paypalReferencesMatch(order, resource) {
++  const merchant = order.metadata_json?.provider_merchant_reference;
++  const reportedMerchant = resource?.payee?.merchant_id;
++  return [resource?.invoice_id, resource?.custom_id].every(id => id == null || id === order.internal_order_id) &&
++    (!reportedMerchant || !merchant || reportedMerchant === merchant) &&
++    (!resource?.supplementary_data?.related_ids?.order_id ||
++      resource.supplementary_data.related_ids.order_id === order.provider_order_id);
++}
++
+ function paypalWebhookCaptureMismatch(order, resource) {
+-  const amount = resource?.amount;
+-  if (!amount || (amount.value === undefined && amount.currency_code === undefined)) return null;
+-  const reportedValue = Number(amount.value);
+-  const expectedValue = Number(order.amount || 0);
+-  const reportedCurrency = String(amount.currency_code || "").toUpperCase();
+-  const expectedCurrency = String(order.currency || "USD").toUpperCase();
+-  if (
+-    Number.isFinite(reportedValue) &&
+-    reportedValue.toFixed(2) === expectedValue.toFixed(2) &&
+-    reportedCurrency === expectedCurrency
+-  ) {
+-    return null;
++  if (!paypalMoneyMatches(order, resource?.amount)) return "Capture amount missing or incorrect.";
++  if (!paypalReferencesMatch(order, resource) || resource.status !== "COMPLETED" ||
++      typeof resource.id !== "string" || !resource.id.trim() ||
++      (order.provider_capture_id && order.provider_capture_id !== resource.id)) {
++    return "Capture identity, reference, payee or status mismatch.";
+   }
+-  return `PayPal reported ${String(amount.value ?? "?")} ${reportedCurrency || "?"}; this order expects ${expectedValue.toFixed(2)} ${expectedCurrency}.`.slice(0, 500);
++  return null;
++}
++
++// A PayPal refund's resource.id identifies the refund, never the original capture.
++function paypalRefundCaptureId(resource) {
++  const related = resource?.supplementary_data?.related_ids?.capture_id;
++  const up = resource?.links?.find?.(link => link?.rel === "up")?.href;
++  const parent = typeof up === "string" && up.match(/\/v2\/payments\/captures\/([A-Za-z0-9_-]+)$/)?.[1];
++  if (parent && related && related !== parent) return null;
++  return related || parent || null;
+ }
+ 
+ async function verifyPayPalWebhook(env, headers, payload) {
+@@ -603,7 +621,7 @@ async function verifyPayPalWebhook(env, headers, payload) {
+   });
+ 
+   const body = await response.json().catch(() => ({}));
+-  return body.verification_status === "SUCCESS";
++  return response.ok && body.verification_status === "SUCCESS";
+ }
+ 
+ function formUrlEncode(payload) {
+@@ -1179,10 +1197,17 @@ async function sendFulfillmentEmails({ db, env, order, user, loginUrl, providerC
+ }
+ 
+ async function markPaymentFailed({ db, env, order }) {
+-  await updateOrder(db, order.internal_order_id, {
+-    payment_status: "denied",
+-    updated_at: nowIso()
+-  });
++  if (order.provider !== "paypal") {
++    await updateOrder(db, order.internal_order_id, { payment_status:"denied", updated_at:nowIso() });
++  } else {
++  // A delayed failure cannot undo a captured, refunded or in-flight settlement.
++  const denied = await db.prepare(
++    `UPDATE payment_orders SET payment_status = 'denied', updated_at = ?
++     WHERE internal_order_id = ? AND payment_status IN ('created','pending','approved')
++       AND paid_at IS NULL AND provider_capture_id IS NULL AND fulfillment_status = 'not_fulfilled'`
++  ).bind(nowIso(), order.internal_order_id).run();
++  if (denied.meta.changes !== 1) return;
++  }
+ 
+   await queueAndSendEmail({
+     db,
+@@ -1552,6 +1577,7 @@ function decorateResponse({ env, order, checkout }) {
+ 
+ async function createCheckoutForProvider({ providerCode, env, order, idempotencyKey }) {
+   if (providerCode === "paypal") {
++    if (order.metadata_json?.paypal_sandbox_gateway) return sandboxCheckout(env, order, idempotencyKey);
+     return createPayPalCheckout(env, order, idempotencyKey);
+   }
+ 
+@@ -1590,12 +1616,14 @@ async function finalizeProviderPayment({ order, body, env, idempotencyKey }) {
+       "provider_order_id does not belong to this order.",
+       409
+     );
++    if (order.metadata_json?.paypal_sandbox_gateway) return sandboxCapture(env, order);
++    assert(!sandboxReady(env), "RAIL_MISMATCH", "Direct checkout unavailable in this sandbox.", 409);
+     const capture = await capturePayPalOrder(env, storedProviderOrderId, idempotencyKey);
+     if (capture.status === "COMPLETED") {
+       assertPayPalCaptureMatchesOrder(order, capture, storedProviderOrderId);
+     }
+     return {
+-      capture_status: capture.status,
++      capture_status: capture.status === "DECLINED" ? "DENIED" : capture.status,
+       provider_capture_id: capture.capture_id,
+       provider_order_id: storedProviderOrderId,
+       provider_session_id: null
+@@ -2161,7 +2189,8 @@ export async function createCheckoutResponse(context) {
+     }
+ 
+     const locale = getLocale(body.locale);
+-    const internalOrderId = randomId("ord");
++    const viaSandbox = providerCode === "paypal" && sandboxReady(context.env);
++    const internalOrderId = viaSandbox ? await sandboxOrderId(idempotencyKey) : randomId("ord");
+     const returnUrls = buildReturnUrls({
+       request: context.request,
+       env: context.env,
+@@ -2185,6 +2214,7 @@ export async function createCheckoutResponse(context) {
+       cancel_url: returnUrls.cancel_url,
+       retry_url: returnUrls.retry_url,
+       metadata_json: {
++        ...(viaSandbox ? { paypal_sandbox_gateway: true } : {}),
+         next_path: normalizeNextPath(body.next_path || workspacePathFor(plan.code, locale), locale),
+         source: body.product_source ? "product" : "join",
+         product_source: String(body.product_source || "").trim() || null,
+@@ -2693,6 +2723,55 @@ export async function sepayWebhookResponse(context) {
+   }
+ }
+ 
++// Only the standalone sandbox Worker knows this callback key. Keep the live webhook separate.
++export async function sandboxPaymentEvent({ env, request }) {
++  try {
++    const event = await verifiedSandboxEvent(request, env);
++    const db = requireDb(env);
++    const order = await getOrderByInternalId(db, event.internal_order_id);
++    assert(order?.provider === "paypal" && order.metadata_json?.paypal_sandbox_gateway === true &&
++      order.provider_order_id === event.paypal_order_id && order.plan_code === event.sku &&
++      event.sku === "micro_one_corner" && order.currency === "USD" && event.currency === "USD" &&
++      order.amount * 100 === event.amount_minor && event.amount_minor === 300 &&
++      (!order.provider_capture_id || order.provider_capture_id === event.capture_id),
++      "SANDBOX_ORDER_MISMATCH", "Reconcile sandbox order.", 409);
++    if (event.type === "paid") {
++      assert(!["refunded","denied","cancelled"].includes(order.payment_status),
++        "SETTLED", "Incompatible state.", 409);
++      if (order.fulfillment_status !== "fulfilled") {
++        await fulfillOrder({ db, env, request, order, providerCaptureId:event.capture_id,
++          providerOrderId:order.provider_order_id });
++      }
++    } else if (event.type === "declined") {
++      await markPaymentFailed({ db, env, order });
++    } else {
++      // Only revoke this order's micro-product. Never revoke a later repurchase or a membership.
++      assert(order.user_id && order.provider_capture_id === event.capture_id &&
++        ["captured","refunded"].includes(order.payment_status), "NOT_CAPTURED", "Reconcile first.", 409);
++      const now = nowIso();
++      await db.batch([
++        db.prepare("UPDATE payment_orders SET payment_status='refunded', fulfillment_status='revoked', refunded_at=?, updated_at=? WHERE internal_order_id=? AND payment_status='captured' AND fulfillment_status='fulfilled'")
++          .bind(now, now, order.internal_order_id),
++        db.prepare("DELETE FROM content_access WHERE user_id=? AND plan_code=? AND order_id=? AND EXISTS (SELECT 1 FROM payment_orders WHERE internal_order_id=? AND payment_status='refunded')")
++          .bind(order.user_id, order.plan_code, order.internal_order_id, order.internal_order_id)
++      ]);
++    }
++    const current = await getOrderByInternalId(db, order.internal_order_id);
++    const settled = event.type === "paid" ? current.payment_status === "captured" && current.fulfillment_status === "fulfilled"
++      : event.type === "declined" ? current.payment_status === "denied"
++      : current.payment_status === "refunded" && current.fulfillment_status === "revoked";
++    assert(settled, "CALLBACK_PENDING", "Awaiting settlement.", 503);
++    if (event.type === "refunded") {
++      await queueAndSendEmail({ db, env, templateId:TEMPLATE_IDS.refunded, recipientEmail:order.email,
++        language:getLocale(order.locale), dedupeKey:"sandbox-refund:" + event.id,
++        payload:{ order_id:order.internal_order_id, refund_policy:"revoke_immediately" } });
++    }
++    return json({ ack:event.id });
++  } catch (error) {
++    return errorResponse(error.status || 503, error.code || "SANDBOX_CALLBACK_FAILED", "Callback not confirmed.");
++  }
++}
++
+ export async function paypalWebhookResponse(context) {
+   try {
+     const db = requireDb(context.env);
+@@ -2768,11 +2847,19 @@ export async function paypalWebhookResponse(context) {
+       return errorResponse(401, "WEBHOOK_SIGNATURE_INVALID", "Invalid PayPal webhook signature.");
+     }
+ 
+-    const orderId = buildOrderLookup(event);
+-    const captureId = buildCaptureLookup(event);
+-    const order =
+-      (orderId && (await getOrderByProviderOrderId(db, "paypal", orderId))) ||
+-      (captureId && (await getOrderByCaptureId(db, "paypal", captureId)));
++    const isRefund = eventType === "PAYMENT.CAPTURE.REFUNDED";
++    const orderId = event.resource?.supplementary_data?.related_ids?.order_id;
++    const captureId = isRefund ? paypalRefundCaptureId(event.resource) : event.resource?.id;
++    const order = orderId
++      ? await getOrderByProviderOrderId(db, "paypal", orderId)
++      : captureId && await getOrderByCaptureId(db, "paypal", captureId);
++
++    async function review(code) {
++      await updateWebhook(db, eventId, { processed: true, processed_at: nowIso(), error_code: code });
++      return json({ ok: true, accepted: true, event_id: eventId }, { status: 202 });
++    }
++    if (!order) return review("PAYPAL_ORDER_REVIEW");
++    if (order.metadata_json?.paypal_sandbox_gateway) return review("PAYPAL_WRONG_RAIL");
+ 
+     const captureMismatch =
+       eventType === "PAYMENT.CAPTURE.COMPLETED" && order ? paypalWebhookCaptureMismatch(order, event.resource) : null;
+@@ -2780,15 +2867,13 @@ export async function paypalWebhookResponse(context) {
+     if (captureMismatch) {
+       // Never fulfil on a capture that is not the amount this order asked for. Flag the order for review unless
+       // it is already fulfilled or being fulfilled, and acknowledge the event so PayPal stops retrying it.
+-      if (!["fulfilled", "processing"].includes(order.fulfillment_status)) {
+-        await ensurePaymentOrderSchema(db);
+-        await updateOrder(db, order.internal_order_id, {
+-          fulfillment_status: "requires_review",
+-          error_code: "PAYPAL_CAPTURE_MISMATCH",
+-          last_fulfillment_error: captureMismatch,
+-          updated_at: nowIso()
+-        });
+-      }
++      await ensurePaymentOrderSchema(db);
++      await db.prepare(
++        `UPDATE payment_orders SET fulfillment_status = 'requires_review', error_code = 'PAYPAL_CAPTURE_MISMATCH',
++          last_fulfillment_error = ?, updated_at = ?
++         WHERE internal_order_id = ? AND fulfillment_status IN ('not_fulfilled','requires_review')
++           AND payment_status NOT IN ('captured','refunded','cancelled') AND paid_at IS NULL`
++      ).bind(captureMismatch, nowIso(), order.internal_order_id).run();
+       await updateWebhook(db, eventId, {
+         processed: true,
+         processed_at: nowIso(),
+@@ -2807,15 +2892,24 @@ export async function paypalWebhookResponse(context) {
+         providerCaptureId: captureId,
+         providerOrderId: orderId || order.provider_order_id
+       });
+-    } else if (eventType === "PAYMENT.CAPTURE.DENIED" && order) {
++    } else if (["PAYMENT.CAPTURE.DECLINED", "PAYMENT.CAPTURE.DENIED"].includes(eventType)) {
++      if (!paypalReferencesMatch(order, event.resource) ||
++          !["DECLINED", "DENIED"].includes(event.resource?.status)) return review("PAYPAL_DECLINE_REVIEW");
+       await markPaymentFailed({ db, env: context.env, order });
+-    } else if (eventType === "PAYMENT.CAPTURE.REFUNDED" && order) {
++    } else if (isRefund) {
++      if (!captureId || captureId !== order.provider_capture_id || !event.resource?.id ||
++          order.payment_status !== "captured" || order.fulfillment_status !== "fulfilled" ||
++          event.resource.status !== "COMPLETED" || !paypalMoneyMatches(order, event.resource.amount)) {
++        return review("PAYPAL_REFUND_REVIEW");
++      }
+       await applyRefundPolicy({
+         db,
+         env: context.env,
+         order,
+         providerCaptureId: captureId
+       });
++    } else {
++      return review("PAYPAL_EVENT_REVIEW");
+     }
+ 
+     await updateWebhook(db, eventId, {
+diff --git a/functions/_lib/paypal-sandbox.js b/functions/_lib/paypal-sandbox.js
+new file mode 100644
+index 00000000..0f3c8c6e
+--- /dev/null
++++ b/functions/_lib/paypal-sandbox.js
+@@ -0,0 +1,130 @@
++// This lane needs a separate site DB, no direct provider credentials and no email transport.
++import { assert, externalEffectsDisabled, hmacSha256Hex, sha256Hex, timingSafeEqualHex } from "./utils.js";
++
++export function sandboxReady(env) {
++  return (
++    env.RUNTIME_ENVIRONMENT === "sandbox" &&
++    env.NLA_SANDBOX_MODE === "nla-isolated" &&
++    env.PAYPAL_ENV === "sandbox" &&
++    !externalEffectsDisabled(env) &&
++    env.NLA_PAY?.fetch &&
++    env.NLA_SITE_KEY?.length >= 32 &&
++    env.NLA_CALLBACK_KEY?.length >= 32 &&
++    env.NLA_SITE_KEY !== env.NLA_CALLBACK_KEY &&
++    !env.PAYPAL_CLIENT_SECRET &&
++    !env.MAIL_API_KEY &&
++    !env.RESEND_API_KEY &&
++    !env.NLA_REFUND_KEY
++  );
++}
++
++export async function sandboxOrderId(key) {
++  return "ord_" + (await sha256Hex("nla-paypal-sandbox:" + key)).slice(0, 32);
++}
++
++async function call(env, suffix, key, payload) {
++  assert(sandboxReady(env), "SANDBOX_DISABLED", "Sandbox unavailable.", 503);
++  const response = await env.NLA_PAY.fetch("https://gateway.invalid/internal/v1/paypal/orders" + suffix, {
++    method: payload ? "POST" : "GET",
++    redirect: "error",
++    headers: {
++      "content-type": "application/json",
++      "x-api-key": env.NLA_SITE_KEY,
++      ...(key ? { "x-idempotency-key": await sha256Hex(key) } : {}),
++    },
++    body: payload ? JSON.stringify(payload) : undefined,
++  });
++  const result = await response.json();
++  assert(response.ok, "SANDBOX_NOT_CONFIRMED", "Gateway did not confirm the request.", response.status);
++  return result;
++}
++
++export async function sandboxCheckout(env, order, key) {
++  assert(
++    order.plan.code === "micro_one_corner" &&
++      order.currency === "USD" &&
++      order.amount === 3 &&
++      /^[^@\s]+@[^@\s]+\.invalid$/.test(order.email),
++    "SANDBOX_SCOPE",
++    "Only the isolated test SKU and test addresses are allowed.",
++    422,
++  );
++  const id = order.internal_order_id;
++  const result = await call(env, "", key, {
++    internal_order_id: id,
++    locale: order.locale === "en-US" ? "en" : "vi",
++    sku: order.plan.code,
++    amount_minor: order.amount * 100,
++    currency: order.currency,
++  });
++  assert(
++    result.id === id &&
++      typeof result.paypal_order_id === "string" &&
++      /^[a-z0-9_-]+$/i.test(result.paypal_order_id) &&
++      result.status === "approval_required" &&
++      result.approval_url &&
++      new URL(result.approval_url).origin === "https://www.sandbox.paypal.com",
++    "SANDBOX_LINK_INVALID",
++    "Missing sandbox approval.",
++    409,
++  );
++  return { provider_order_id: result.paypal_order_id, checkout_url: result.approval_url };
++}
++
++export async function sandboxCapture(env, order) {
++  const id = order.internal_order_id;
++  const result = await call(env, "/" + id + "/capture", "capture:" + id, {});
++  assert(result.id === id, "SANDBOX_BINDING", "Order mismatch.", 409);
++  // Only the signed gateway delivery can fulfil an order.
++  return { capture_status: "PENDING", provider_order_id: order.provider_order_id, provider_capture_id: null };
++}
++
++export async function verifiedSandboxEvent(request, env) {
++  assert(sandboxReady(env), "SANDBOX_DISABLED", "Unavailable.", 404);
++  const id = request.headers.get("x-payment-event");
++  const stamp = request.headers.get("x-payment-time");
++  const signature = request.headers.get("x-payment-signature");
++  assert(
++    id &&
++      /^[A-Za-z0-9_-]{1,96}$/.test(id) &&
++      stamp &&
++      /^\d{10}$/.test(stamp) &&
++      Math.abs(Math.floor(Date.now() / 1000) - Number(stamp)) <= 300 &&
++      signature,
++    "CALLBACK_EXPIRED",
++    "Missing or expired authentication.",
++    401,
++  );
++  const raw = await request.text();
++  const mac = await hmacSha256Hex(env.NLA_CALLBACK_KEY, stamp + "." + id + "." + raw);
++  assert(await timingSafeEqualHex(mac, signature), "CALLBACK_INVALID", "Signature mismatch.", 401);
++  const msg = JSON.parse(raw);
++  assert(
++    msg.id === id &&
++      msg.mode === "sandbox" &&
++      msg.site === "nguyenlananh.com" &&
++      typeof msg.internal_order_id === "string" &&
++      /^ord_[a-f0-9]{32}$/.test(msg.internal_order_id) &&
++      typeof msg.capture_id === "string" &&
++      /^[A-Za-z0-9_-]{1,96}$/.test(msg.capture_id) &&
++      ["paid", "declined", "refunded"].includes(msg.type),
++    "BAD_EVENT",
++    "Invalid sandbox event.",
++    422,
++  );
++  const current = await call(env, "/" + msg.internal_order_id);
++  assert(
++    current.id === msg.internal_order_id &&
++      current.paypal_order_id === msg.paypal_order_id &&
++      current.status === msg.type &&
++      current.currency === msg.currency &&
++      current.amount_minor === msg.amount_minor &&
++      current.event_id === msg.id &&
++      current.capture_id === msg.capture_id &&
++      current.provider_ref === msg.provider_ref,
++    "GATEWAY_MISMATCH",
++    "Reconcile sandbox payment.",
++    409,
++  );
++  return msg;
++}
+diff --git a/functions/api/payments/gateway/events.js b/functions/api/payments/gateway/events.js
+new file mode 100644
+index 00000000..c61df6e5
+--- /dev/null
++++ b/functions/api/payments/gateway/events.js
+@@ -0,0 +1 @@
++export { sandboxPaymentEvent as onRequestPost } from "../../../_lib/payments.js";
+diff --git a/tests/lib-payments.test.mjs b/tests/lib-payments.test.mjs
+index 0ab4bb72..e7985022 100644
+--- a/tests/lib-payments.test.mjs
++++ b/tests/lib-payments.test.mjs
+@@ -519,6 +519,8 @@ describe("payments.js - provider payment verification", () => {
+           event_type: "PAYMENT.CAPTURE.COMPLETED",
+           resource: {
+             id: "PAYPAL-LEGACY-CAPTURE-001",
++            status: "COMPLETED",
++            amount: { currency_code: "USD", value: "3.00" },
+             supplementary_data: {
+               related_ids: { order_id: "PAYPAL-LEGACY-ORDER-001" }
+             }
+diff --git a/tests/payments-finalize-binding.test.mjs b/tests/payments-finalize-binding.test.mjs
+index 805e907a..c2727492 100644
+--- a/tests/payments-finalize-binding.test.mjs
++++ b/tests/payments-finalize-binding.test.mjs
+@@ -543,8 +543,8 @@ describe("fulfilment records the capture before it grants anything (audit F-25)"
+ const WEBHOOK_ENV = { PAYPAL_WEBHOOK_ID: "paypal-webhook-local-only" };
+ let webhookSeq = 0;
+ 
+-// Sends a PAYMENT.CAPTURE.COMPLETED event through the real webhook handler; signature verification is stubbed.
+-async function sendPayPalCaptureEvent(env, { providerOrderId, captureId, amount, internalOrderId }) {
++// Sends a PayPal capture event through the real webhook handler; signature verification is stubbed.
++async function sendPayPalCaptureEvent(env, { providerOrderId, captureId, amount, internalOrderId, status = 'COMPLETED', extra = {} }) {
+   webhookSeq += 1;
+   const eventId = `WH-BINDING-EVENT-${webhookSeq}`;
+   const response = await paypalWebhookResponse({
+@@ -561,14 +561,15 @@ async function sendPayPalCaptureEvent(env, { providerOrderId, captureId, amount,
+       },
+       body: JSON.stringify({
+         id: eventId,
+-        event_type: "PAYMENT.CAPTURE.COMPLETED",
++        event_type: "PAYMENT.CAPTURE." + status,
+         resource: {
+           id: captureId,
+-          status: "COMPLETED",
++          status,
+           ...(amount ? { amount } : {}),
+           custom_id: internalOrderId,
+           invoice_id: internalOrderId,
+-          supplementary_data: { related_ids: { order_id: providerOrderId } }
++          supplementary_data: { related_ids: { order_id: providerOrderId } },
++          ...extra
+         }
+       })
+     })
+@@ -665,3 +666,65 @@ describe("PayPal webhook: amount check", () => {
+     assert.ok(!row.error_code, "a fulfilled order is not flagged by a later event");
+   });
+ });
++
++describe("PayPal webhook: settlement boundaries", () => {
++  const usd = { currency_code: "USD", value: "3.00" };
++  const event = (env, order, changes) => sendPayPalCaptureEvent(env, {
++    providerOrderId: order.row.provider_order_id,
++    captureId: "CAP-" + order.row.provider_order_id,
++    internalOrderId: order.internalOrderId, amount: usd, ...changes
++  });
++
++  for (const [label, changes] of [
++    ["missing money", { amount: null }],
++    ["fractional cent", { amount: { ...usd, value: "3.001" } }],
++    ["numeric coercion", { amount: { ...usd, value: ["3.00"] } }],
++    ["absent capture id", { captureId: null }],
++    ["conflicting invoice", { extra: { invoice_id: "another-order" } }],
++    ["wrong merchant", { extra: { payee: { merchant_id: "different" } } }],
++    ["inconsistent status", { extra: { status: "PENDING" } }]
++  ]) {
++    it("holds " + label + " for review without granting access", async () => {
++      const env = baseEnv();
++      const order = await createOrder(env, "paypal", CHEAP);
++      const receipt = await event(env, order, changes);
++      assert.equal(receipt.status, 202);
++      assert.equal(receipt.row.error_code, "PAYPAL_CAPTURE_MISMATCH");
++      assert.equal((await orderRow(order.internalOrderId)).fulfillment_status, "requires_review");
++      await assertNoEntitlement(order, label);
++    });
++  }
++
++  for (const status of ["DECLINED", "DENIED"]) {
++    it("handles " + status + " once without overwriting a settled order", async () => {
++      const env = baseEnv();
++      const order = await createOrder(env, "paypal", CHEAP);
++      await event(env, order, { status });
++      assert.equal((await orderRow(order.internalOrderId)).payment_status, "denied");
++      await assertNoEntitlement(order, status);
++      const paid = await createOrder(env, "paypal", CHEAP);
++      await event(env, paid, {});
++      await event(env, paid, { status });
++      assert.equal((await orderRow(paid.internalOrderId)).payment_status, "captured");
++      assert.equal((await accessFor(paid.row.email)).length, 1);
++    });
++  }
++
++  it("keeps partial refunds and late declines away from settled entitlements", async () => {
++    const env = baseEnv();
++    const order = await createOrder(env, "paypal", CHEAP);
++    await event(env, order, {});
++    const captureId = "CAP-" + order.row.provider_order_id;
++    const refund = {status:"REFUNDED", captureId:"REF-" + captureId,
++      extra:{status:"COMPLETED", supplementary_data:{ related_ids:{ order_id:order.row.provider_order_id, capture_id:captureId }}}};
++    const partial = await event(env, order, {...refund, amount:{...usd, value:"1.00"}});
++    assert.equal(partial.row.error_code, "PAYPAL_REFUND_REVIEW");
++    assert.equal((await orderRow(order.internalOrderId)).payment_status, "captured");
++    await event(env, order, refund);
++    await event(env, order, {status:"DECLINED"});
++    await event(env, order, {amount:null});
++    const row = await orderRow(order.internalOrderId);
++    assert.equal(row.payment_status, "refunded");
++    assert.equal(row.fulfillment_status, "revoked");
++  });
++});
+diff --git a/tests/integration/paypal-gateway.e2e.mjs b/tests/integration/paypal-gateway.e2e.mjs
+new file mode 100644
+index 00000000..5df65ac5
+--- /dev/null
++++ b/tests/integration/paypal-gateway.e2e.mjs
+@@ -0,0 +1,290 @@
++// Two Miniflare databases, real Pages handlers and bundled Worker. No remote calls.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { readFile } from "node:fs/promises";
++import { createRequire } from "node:module";
++import { pathToFileURL } from "node:url";
++import { randomBytes } from "node:crypto";
++import { onRequestPost as create } from "../../functions/api/payments/create-checkout.js";
++import { onRequestPost as finalize } from "../../functions/api/payments/finalize.js";
++import { onRequestPost as receive } from "../../functions/api/payments/gateway/events.js";
++const { Miniflare, convertV4MiniflareOptions } = createRequire(import.meta.url)("miniflare");
++const { default: worker } = await import(pathToFileURL(process.env.PAY_WORKER_BUNDLE));
++const api = "https://api-m.sandbox.paypal.com";
++const key = () => randomBytes(32).toString("hex");
++const json = (data) => Response.json(data);
++
++test("NLA checkout ↔ Pay sandbox ↔ verified notification ↔ grant ↔ refund", async (t) => {
++  const mf = new Miniflare(
++    convertV4MiniflareOptions({
++      modules: true,
++      script: "export default {fetch(){return new Response('local')}}",
++      d1Databases: { SITE: "nla-test", GW: "gw-test" },
++    }),
++  );
++  const original = globalThis.fetch;
++  t.after(async () => {
++    globalThis.fetch = original;
++    await mf.dispose();
++  });
++  const db = await mf.getD1Database("SITE");
++  const ledger = await mf.getD1Database("GW");
++  for (const name of ["payment_gateway_d1", "add_fulfillment_error_columns", "learning_platform", "admin_rbac"]) {
++    const scripts = await readFile(new URL("../../database/" + name + ".sql", import.meta.url), "utf8");
++    for (const part of scripts
++      .replace(/^\s*--.*$/gm, "")
++      .split(";")
++      .map((x) => x.trim())
++      .filter(Boolean)) {
++      try {
++        await db.prepare(part).run();
++      } catch (error) {
++        if (!/duplicate column/i.test(error.message)) throw error;
++      }
++    }
++  }
++  const schema = await readFile(process.env.PAY_WORKER_SCHEMA, "utf8");
++  const [tables, trigger] = schema.split("CREATE TRIGGER");
++  for (const table of tables
++    .replace(/^\s*--.*$/gm, "")
++    .split(";")
++    .map((x) => x.trim())
++    .filter(Boolean))
++    await ledger.prepare(table).run();
++  await ledger.prepare("CREATE TRIGGER" + trigger).run();
++  const proof = {
++    "paypal-auth-algo": "SHA256withRSA",
++    "paypal-cert-url": "https://api.sandbox.paypal.com/cert",
++    "paypal-transmission-id": "fake-tx",
++    "paypal-transmission-time": new Date().toISOString(),
++    "paypal-transmission-sig": "simulated",
++  };
++  let lastCallback,
++    dropResponse = false;
++  const gateway = {
++    NLA_SANDBOX_DB: ledger,
++    NLA_RETURN_ORIGIN: "https://site.invalid",
++    NLA_SANDBOX_MODE: "nla-isolated",
++    NLA_SITE_KEY: key(),
++    NLA_REFUND_KEY: key(),
++    NLA_CALLBACK_KEY: key(),
++    PAYPAL_CLIENT_ID: key(),
++    PAYPAL_CLIENT_SECRET: key(),
++    PAYPAL_WEBHOOK_ID: key(),
++    PAYPAL_MERCHANT_ID: "TESTMERCHANT",
++    NLA_SITE: {
++      async fetch(url, init) {
++        lastCallback = [url, init];
++        const res = await receive({ env: site, request: new Request(url, init) });
++        if (res.status !== 200) console.error("Site callback", res.status, (await res.clone().json()).code);
++        if (dropResponse) {
++          dropResponse = false;
++          return new Response(null, { status: 503 });
++        }
++        return res;
++      },
++    },
++  };
++  const invoke = (url, init) => worker.fetch(new Request(url, init), gateway);
++  const site = {
++    PAYMENTS_DB: db,
++    API_BASE_URL: "https://site.invalid/api",
++    RUNTIME_ENVIRONMENT: "sandbox",
++    PAYPAL_ENV: "sandbox",
++    NLA_SANDBOX_MODE: "nla-isolated",
++    NLA_PAY: { fetch: invoke },
++    NLA_SITE_KEY: gateway.NLA_SITE_KEY,
++    NLA_CALLBACK_KEY: gateway.NLA_CALLBACK_KEY,
++    TURNSTILE_SITE_KEY: "0x4AAAAAAAE2ELOCALONLY",
++    TURNSTILE_SECRET_KEY: key(),
++    MAGIC_LINK_SECRET: key(),
++  };
++  const amount = { value: "3.00", currency_code: "USD" };
++  const refund = {
++    id: "R1",
++    status: "COMPLETED",
++    amount,
++    links: [{ rel: "up", href: api + "/v2/payments/captures/C1" }],
++  };
++  let remote,
++    capture,
++    approved = false;
++  const requests = [],
++    blocked = [];
++  globalThis.fetch = async (url, init = {}) => {
++    if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") return json({ success: true });
++    if (url === api + "/v1/oauth2/token") return json({ access_token: "in-process-only" });
++    if (url === api + "/v1/notifications/verify-webhook-signature") {
++      const body = JSON.parse(init.body);
++      return json({
++        verification_status:
++          body.webhook_id === gateway.PAYPAL_WEBHOOK_ID && body.transmission_sig === "simulated"
++            ? "SUCCESS"
++            : "FAILURE",
++      });
++    }
++    if (init.method === "POST") requests.push(init.headers["PayPal-Request-Id"]);
++    if (url === api + "/v2/checkout/orders") {
++      const unit = JSON.parse(init.body).purchase_units[0];
++      const retour = new URL(JSON.parse(init.body).payment_source.paypal.experience_context.return_url);
++      assert.equal(retour.origin, "https://site.invalid");
++      assert.equal(retour.pathname, "/en/join/success/");
++      assert.equal(retour.searchParams.get("internal_order_id"), unit.reference_id);
++      remote = { id: "O1", purchase_units: [unit] };
++      capture = {
++        id: "C1",
++        status: "COMPLETED",
++        custom_id: unit.custom_id,
++        amount,
++        supplementary_data: { related_ids: { order_id: "O1" } },
++      };
++      return json({
++        ...remote,
++        links: [{ rel: "approve", href: "https://www.sandbox.paypal.com/checkoutnow?token=O1" }],
++      });
++    }
++    if (url === api + "/v2/checkout/orders/O1")
++      return json({ ...remote, status: approved ? "APPROVED" : "CREATED" });
++    if (url === api + "/v2/checkout/orders/O1/capture") {
++      remote.purchase_units[0].payments = { captures: [capture] };
++      return json({ ...remote, status: "COMPLETED" });
++    }
++    if (url === api + "/v2/payments/captures/C1/refund" || url === api + "/v2/payments/refunds/R1")
++      return json(refund);
++    blocked.push("unexpected request");
++    throw new Error("non-fixture request blocked");
++  };
++  const post = async (handler, data, token, env = site) => {
++    const res = await handler({
++      env,
++      request: new Request(
++        "https://site.invalid/api/payments/" + (handler === create ? "create-checkout" : "finalize"),
++        {
++          method: "POST",
++          headers: {
++            "content-type": "application/json",
++            "x-idempotency-key": token,
++            "cf-connecting-ip": "203.0.113.12",
++          },
++          body: JSON.stringify(data),
++        },
++      ),
++    });
++    return { status: res.status, data: await res.json() };
++  };
++  const cart = {
++    provider: "paypal",
++    plan_code: "micro_one_corner",
++    locale: "en",
++    identity_country: "US",
++    email: "test@buyer.invalid",
++    turnstile_token: "fixture",
++  };
++  const count = async (database, query) => await database.prepare(query).first("n");
++  const access = () => count(db, "SELECT COUNT(*) n FROM content_access");
++  const jobs = (id) => count(db, "SELECT COUNT(*) n FROM email_jobs WHERE template_id='" + id + "'");
++  const net = () => count(ledger, "SELECT COALESCE(sum(delta_minor),0) n FROM nla_journal");
++  const state = () => db.prepare("SELECT payment_status,fulfillment_status FROM payment_orders").first();
++  const url = "https://gateway.invalid/internal/v1/paypal/orders";
++  const notify = (id, type, resource, headers = proof) =>
++    invoke("https://gateway.invalid/v1/webhooks/paypal/nla-sandbox", {
++      method: "POST",
++      headers,
++      body: JSON.stringify({ id, event_type: "PAYMENT.CAPTURE." + type, resource }),
++    });
++  const direct = (path, token, payload, idem = "op-01") =>
++    invoke(url + path, {
++      method: payload ? "POST" : "GET",
++      headers: { "x-api-key": token, "x-idempotency-key": idem },
++      body: JSON.stringify(payload),
++    });
++  assert.equal((await post(create, cart, "prod", { ...site, RUNTIME_ENVIRONMENT: "production" })).status, 409);
++  assert.equal((await post(create, { ...cart, email: "buyer@example.com" }, "bad")).status, 422);
++  assert.equal((await direct("", key(), {})).status, 401);
++  assert.equal(requests.length, 0);
++  const started = await post(create, cart, "one");
++  assert.equal(started.status, 201, JSON.stringify(started.data));
++  const id = started.data.internal_order_id;
++  const path = "/" + id;
++  assert.equal(new URL(started.data.checkout_url).host, "www.sandbox.paypal.com");
++  assert.equal((await post(create, cart, "one")).data.internal_order_id, id);
++  assert.equal((await post(create, { ...cart, email: "other@buyer.invalid" }, "one")).status, 409);
++  assert.equal((await post(finalize, { internal_order_id: id }, "early")).status, 409);
++  assert.equal(requests.length, 1);
++  assert.equal(await access(), 0);
++  approved = true;
++  assert.equal(started.data.provider_order_id, "O1");
++  assert.equal((await post(finalize, { internal_order_id: id, provider_order_id: "O2" }, "wrong")).status, 409);
++  const paid = await post(finalize, { internal_order_id: id, provider_order_id: "O1" }, "cap");
++  assert.equal(paid.status, 200, JSON.stringify(paid.data));
++  assert.equal(paid.data.capture_status, "PENDING");
++  assert.equal((await post(finalize, { internal_order_id: id }, "cap2")).status, 200);
++  assert.equal(requests.length, 2);
++  assert.equal((await notify("E1", "COMPLETED", capture, {})).status, 401);
++  assert.equal(
++    (await notify("E1", "COMPLETED", capture, { ...proof, "paypal-transmission-sig": "invalid" })).status,
++    401,
++  );
++  assert.equal((await notify("E2", "COMPLETED", { ...capture, amount: null })).status, 422);
++  assert.equal(
++    (await notify("E2", "COMPLETED", { ...capture, amount: { ...amount, value: "3.01" } })).status,
++    422,
++  );
++  assert.equal((await notify("E2", "COMPLETED", { ...capture, id: "wrong" })).status, 422);
++  remote.purchase_units[0].payee.merchant_id = "OTHER";
++  assert.equal((await notify("E3", "COMPLETED", capture)).status, 422);
++  remote.purchase_units[0].payee.merchant_id = gateway.PAYPAL_MERCHANT_ID;
++  assert.equal(await access(), 0);
++  assert.equal(await net(), 0);
++  dropResponse = true;
++  assert.equal((await notify("E4", "COMPLETED", capture)).status, 503);
++  assert.equal(await access(), 1);
++  assert.equal(await net(), 300);
++  assert.equal(await jobs("T03_PAYMENT_RECEIPT"), 1);
++  assert.equal((await notify("E4", "COMPLETED", capture)).status, 200);
++  assert.equal((await notify("E4", "COMPLETED", capture)).status, 200);
++  assert.equal((await notify("E5", "DECLINED", capture)).status, 409);
++  assert.equal((await state()).payment_status, "captured");
++  const [address, req] = lastCallback;
++  const tamper = await receive({ env: site, request: new Request(address, { ...req, body: req.body + " " }) });
++  assert.equal(tamper.status, 401);
++  const stale = await receive({
++    env: site,
++    request: new Request(address, { ...req, headers: { ...req.headers, "x-payment-time": "1000000000" } }),
++  });
++  assert.equal(stale.status, 401);
++  assert.equal(await access(), 1);
++  assert.equal(await jobs("T03_PAYMENT_RECEIPT"), 1);
++  const reversal = { refund_request_id: "R-TEST", amount_minor: 300, currency: "USD", reason: "sandbox" };
++  const returnFunds = (change = {}, token = gateway.NLA_REFUND_KEY, idem = "refund") =>
++    direct(path + "/refunds", token, { ...reversal, ...change }, idem);
++  assert.equal((await returnFunds({}, site.NLA_SITE_KEY)).status, 401);
++  assert.equal((await returnFunds({ amount_minor: 100 })).status, 422);
++  assert.equal((await returnFunds({ amount_minor: 301 })).status, 422);
++  assert.equal((await returnFunds()).status, 202);
++  assert.equal((await returnFunds()).status, 202);
++  assert.equal((await returnFunds({ reason: "changed" })).status, 409);
++  assert.equal(await access(), 1);
++  assert.equal(await net(), 300);
++  assert.equal((await notify("R2", "REFUNDED", { ...refund, amount: { ...amount, value: "0.01" } })).status, 422);
++  assert.equal((await notify("R3", "REFUNDED", refund)).status, 200);
++  assert.equal((await notify("R3", "REFUNDED", refund)).status, 200);
++  assert.equal((await notify("E4", "COMPLETED", capture)).status, 200);
++  assert.deepEqual({ ...(await state()) }, { payment_status: "refunded", fulfillment_status: "revoked" });
++  assert.equal(await access(), 0);
++  assert.equal(await jobs("T11_REFUND_NOTICE"), 1);
++  assert.equal(await jobs("T03_PAYMENT_RECEIPT"), 1);
++  assert.equal(await net(), 0);
++  assert.equal(await count(ledger, "SELECT COUNT(*) n FROM nla_journal WHERE delivered=1"), 2);
++  const summary = await (await direct(path, site.NLA_SITE_KEY)).json();
++  assert.equal(summary.status, "refunded");
++  assert.equal(summary.captured_minor, 300);
++  assert.equal(summary.refunded_minor, 300);
++  assert.equal(requests.length, 3);
++  assert.equal(new Set(requests).size, 3);
++  assert.ok(requests.every((value) => value?.length === 32));
++  assert.deepEqual(blocked, []);
++  t.diagnostic(
++    "Simulated PayPal: 1 create, 1 capture, 1 refund, 2 acknowledged journal rows, 300 - 300 = 0 USD cents; 1 access granted then revoked; 1 receipt and 1 refund notice queued.",
++  );
++});
